@@ -36,6 +36,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, RwLock};
 
+use crate::export::{Cell, Chunked, Format, How};
 use forensickle_core::Registry;
 use rusqlite::types::{Value as Sql, ValueRef};
 use rusqlite::{params_from_iter, Connection, OpenFlags};
@@ -1071,6 +1072,7 @@ fn answer(mut stream: TcpStream, served: &Served, port: u16) -> std::io::Result<
             progress(served).to_string().as_bytes(),
         ),
         "/source" => source(&mut stream, served, &parameters(query)),
+        "/export" => export(&mut stream, served, &parameters(query)),
         "/rows" => {
             let (status, body) = match rows(served, &parameters(query)) {
                 Ok(found) => ("200 OK", found),
@@ -1579,8 +1581,11 @@ fn conditions(
     Ok((sql, values))
 }
 
-/// One screenful of an artifact's rows, as a request asks for them.
-fn rows(served: &Served, asked: &BTreeMap<String, String>) -> Result<Value, String> {
+/// The table a request names, and the database it is in.
+fn asked_table(
+    served: &Served,
+    asked: &BTreeMap<String, String>,
+) -> Result<(Table, PathBuf), String> {
     let artifact = asked.get("a").map(String::as_str).unwrap_or_default();
     let found = served
         .tables
@@ -1588,7 +1593,7 @@ fn rows(served: &Served, asked: &BTreeMap<String, String>) -> Result<Value, Stri
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .get(artifact)
         .cloned();
-    let Some(table) = &found else {
+    let Some(table) = found else {
         return Err(if served.waiting.contains_key(artifact) {
             "this artifact's entries are still being indexed".to_string()
         } else {
@@ -1600,13 +1605,13 @@ fn rows(served: &Served, asked: &BTreeMap<String, String>) -> Result<Value, Stri
     } else {
         served.database.clone()
     };
-    let number = |name: &str| asked.get(name).and_then(|text| text.parse::<usize>().ok());
-    let offset = number("o").unwrap_or(0);
-    let limit = number("n").unwrap_or(200).clamp(1, MOST_ROWS);
-    let (wanted, values) = conditions(table, asked)?;
-    // Empty values last whichever way the rest are sorted, as the page does
-    // with the rows it holds itself.
-    let order = match asked
+    Ok((table, database))
+}
+
+/// The order a request asks for its rows in. Empty values last whichever
+/// way the rest are sorted, as the page does with the rows it holds itself.
+fn ordered(table: &Table, asked: &BTreeMap<String, String>) -> String {
+    match asked
         .get("s")
         .and_then(|column| table.columns.iter().position(|known| known == column))
     {
@@ -1619,7 +1624,18 @@ fn rows(served: &Served, asked: &BTreeMap<String, String>) -> Result<Value, Stri
             }
         ),
         None => " ORDER BY rowid".to_string(),
-    };
+    }
+}
+
+/// One screenful of an artifact's rows, as a request asks for them.
+fn rows(served: &Served, asked: &BTreeMap<String, String>) -> Result<Value, String> {
+    let (table, database) = asked_table(served, asked)?;
+    let table = &table;
+    let number = |name: &str| asked.get(name).and_then(|text| text.parse::<usize>().ok());
+    let offset = number("o").unwrap_or(0);
+    let limit = number("n").unwrap_or(200).clamp(1, MOST_ROWS);
+    let (wanted, values) = conditions(table, asked)?;
+    let order = ordered(table, asked);
     let failed = |e: rusqlite::Error| format!("the viewer's database: {e}");
     let open =
         || Connection::open_with_flags(&database, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(failed);
@@ -1696,6 +1712,199 @@ fn fetch(
         out.push(Value::Object(entry));
     }
     Ok(out)
+}
+
+/// What an export is to hold, as a request asks for it.
+struct Export {
+    table: Table,
+    database: PathBuf,
+    /// The fields to write, in the order asked for.
+    fields: Vec<usize>,
+    /// Which of them hold lists of times.
+    time_lists: Vec<bool>,
+    how: How,
+    wanted: String,
+    order: String,
+    values: Vec<Sql>,
+    name: String,
+}
+
+/// A list of fields' names a request gives, as JSON.
+fn named_fields(table: &Table, text: &str) -> Result<Vec<usize>, String> {
+    let names: Vec<String> =
+        serde_json::from_str(text).map_err(|e| format!("the columns are not a list: {e}"))?;
+    names
+        .iter()
+        .map(|name| {
+            table
+                .columns
+                .iter()
+                .position(|known| known == name)
+                .ok_or_else(|| format!("no field named {name}"))
+        })
+        .collect()
+}
+
+/// Reads what an export is asked to hold: the table, search, filters and
+/// order as for a screenful of rows, and beside them the columns to write
+/// (`c`, in order), the format (`t`), and whether text a spreadsheet would
+/// read as a formula is to be neutralised (`x`).
+fn asked_export(served: &Served, asked: &BTreeMap<String, String>) -> Result<Export, String> {
+    let (table, database) = asked_table(served, asked)?;
+    let format = asked
+        .get("t")
+        .and_then(|name| Format::named(name))
+        .ok_or("the format must be csv or tsv")?;
+    let fields = match asked.get("c") {
+        Some(text) => named_fields(&table, text)?,
+        None => (0..table.columns.len()).collect(),
+    };
+    if fields.is_empty() {
+        return Err("no column is shown, so there is nothing to export".to_string());
+    }
+    let lists = match asked.get("l") {
+        Some(text) => named_fields(&table, text)?,
+        None => Vec::new(),
+    };
+    let (wanted, values) = conditions(&table, asked)?;
+    let narrowed = !wanted.is_empty();
+    Ok(Export {
+        time_lists: fields.iter().map(|n| lists.contains(n)).collect(),
+        order: ordered(&table, asked),
+        how: How {
+            format,
+            neutralise: asked.get("x").map(String::as_str) == Some("1"),
+        },
+        name: format!(
+            "{}{}.{}",
+            asked.get("a").map(String::as_str).unwrap_or_default(),
+            if narrowed { "_filtered" } else { "" },
+            format.extension()
+        ),
+        wanted,
+        values,
+        fields,
+        database,
+        table,
+    })
+}
+
+/// One value of a row as the table shows it.
+fn shown_value(value: ValueRef, kind: &str, nested: bool, time_list: bool) -> Cell {
+    match value {
+        ValueRef::Null | ValueRef::Blob(_) => Cell::plain(""),
+        ValueRef::Integer(whole) => Cell::plain(match kind {
+            "boolean" => (whole != 0).to_string(),
+            "time" => crate::export::time(whole),
+            _ => whole.to_string(),
+        }),
+        ValueRef::Real(real) => Cell::plain(if kind == "time" && real.abs() <= 8.64e15 {
+            crate::export::time(real.trunc() as i64)
+        } else {
+            crate::export::number(real)
+        }),
+        ValueRef::Text(text) => {
+            let text = String::from_utf8_lossy(text);
+            // A list or an object comes back as what it was.
+            match nested
+                .then(|| serde_json::from_str::<Value>(&text).ok())
+                .flatten()
+            {
+                Some(held) if held.is_array() || held.is_object() => {
+                    Cell::text(crate::export::nested(&held, time_list))
+                }
+                _ => Cell::text(text),
+            }
+        }
+    }
+}
+
+/// Writes every row an export holds, a piece at a time, and gives back how
+/// many there were.
+fn write_export<W: Write>(export: &Export, body: &mut Chunked<W>) -> Result<u64, String> {
+    let failed = |e: rusqlite::Error| format!("the viewer's database: {e}");
+    let unsent = |e: std::io::Error| format!("the browser stopped listening: {e}");
+    let table = &export.table;
+    let db = Connection::open_with_flags(&export.database, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(failed)?;
+    let columns: Vec<String> = export.fields.iter().map(|n| format!("c{n}")).collect();
+    let mut select = db
+        .prepare(&format!(
+            "SELECT {} FROM {}{}{}",
+            columns.join(", "),
+            table.name,
+            export.wanted,
+            export.order
+        ))
+        .map_err(failed)?;
+    let mut found = select
+        .query(params_from_iter(export.values.iter()))
+        .map_err(failed)?;
+    body.held().extend_from_slice(crate::export::MARK);
+    let names: Vec<&str> = export
+        .fields
+        .iter()
+        .map(|&n| table.columns[n].as_str())
+        .collect();
+    crate::export::heading(body.held(), &names, export.how);
+    let mut written = 0;
+    let mut values = Vec::with_capacity(export.fields.len());
+    while let Some(row) = found.next().map_err(failed)? {
+        values.clear();
+        for (at, &n) in export.fields.iter().enumerate() {
+            values.push(shown_value(
+                row.get_ref(at).map_err(failed)?,
+                table.types[n],
+                table.nested[n],
+                export.time_lists[at],
+            ));
+        }
+        crate::export::row(body.held(), &values, export.how);
+        written += 1;
+        body.sent_if_full().map_err(unsent)?;
+    }
+    Ok(written)
+}
+
+/// Answers a request for a table as a file: the view the page has of it,
+/// every row and not only a screenful. The file is sent as it is read from
+/// the database, so one of millions of rows takes no more memory than one
+/// of ten. If it cannot be finished the answer is left unfinished, which
+/// the browser reports as a download that failed, and keeps no file of.
+fn export(
+    stream: &mut TcpStream,
+    served: &Served,
+    asked: &BTreeMap<String, String>,
+) -> std::io::Result<()> {
+    let export = match asked_export(served, asked) {
+        Ok(export) => export,
+        Err(why) => {
+            return respond(
+                stream,
+                "400 Bad Request",
+                "text/plain; charset=utf-8",
+                why.as_bytes(),
+            )
+        }
+    };
+    // A long file may take longer to send than a request may take to read.
+    stream.set_write_timeout(None)?;
+    write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nTransfer-Encoding: chunked\r\n\
+         Content-Disposition: attachment; filename*=UTF-8''{}\r\n\
+         Content-Security-Policy: default-src 'none'; sandbox\r\n\
+         Cross-Origin-Resource-Policy: same-origin\r\nReferrer-Policy: no-referrer\r\n\
+         Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
+        export.how.format.content_type(),
+        file_name(&export.name)
+    )?;
+    let mut body = Chunked::new(std::io::BufWriter::new(&mut *stream));
+    match write_export(&export, &mut body) {
+        Ok(_) => body.finish(),
+        // Dropped unfinished: see above.
+        Err(why) => Err(std::io::Error::other(why)),
+    }
 }
 
 #[cfg(test)]
@@ -1782,6 +1991,219 @@ mod tests {
             .iter()
             .map(|row| row["path"].as_str().unwrap())
             .collect()
+    }
+
+    /// The file an export gives for a request, as text: what is asked of
+    /// the agent over a connection, and what it sends back, taken out of
+    /// the pieces it was sent in. None if the answer was left unfinished.
+    fn exported(served: &Served, query: &str) -> (String, Option<Vec<u8>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut answer_ = Vec::new();
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let (stream, _) = listener.accept().unwrap();
+                let _ = answer(stream, served, port);
+            });
+            let mut asking = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            write!(
+                asking,
+                "GET /key/export?{query} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
+            )
+            .unwrap();
+            asking.read_to_end(&mut answer_).unwrap();
+        });
+        let split = answer_.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let head = String::from_utf8(answer_[..split].to_vec()).unwrap();
+        let mut rest = &answer_[split + 4..];
+        if !head.contains("Transfer-Encoding: chunked") {
+            return (head, Some(rest.to_vec()));
+        }
+        let mut body = Vec::new();
+        loop {
+            let Some(end) = rest.windows(2).position(|w| w == b"\r\n") else {
+                return (head, None);
+            };
+            let size =
+                usize::from_str_radix(std::str::from_utf8(&rest[..end]).unwrap(), 16).unwrap();
+            rest = &rest[end + 2..];
+            if size == 0 {
+                return (head, (rest == b"\r\n").then_some(body));
+            }
+            if rest.len() < size + 2 {
+                return (head, None);
+            }
+            body.extend_from_slice(&rest[..size]);
+            rest = &rest[size + 2..];
+        }
+    }
+
+    /// The text of an export that was finished, without its mark.
+    fn file(served: &Served, query: &str) -> String {
+        let (head, body) = exported(served, query);
+        assert!(head.starts_with("HTTP/1.1 200 OK"), "{head}");
+        let body = body.expect("the export was left unfinished");
+        assert!(body.starts_with(b"\xEF\xBB\xBF"));
+        String::from_utf8(body[3..].to_vec()).unwrap()
+    }
+
+    /// A query's value, written so that it can go in an address.
+    fn in_address(text: &str) -> String {
+        text.bytes().map(|c| format!("%{c:02X}")).collect()
+    }
+
+    #[test]
+    fn a_table_is_exported_as_the_page_shows_it_every_row_of_it() {
+        let (served, database) = served();
+        // Every row and every column, in the order they are held: times
+        // and lists as the page shows them, and nothing where there is no
+        // value.
+        assert_eq!(
+            file(&served, "a=files&t=csv"),
+            "path,size,in_use,created,tags\r\n\
+             C:\\Windows\\notepad.exe,1000,true,2024-03-01 00:00:00.000,\"a, b\"\r\n\
+             C:\\Users\\analyst\\50%_done.txt,20,true,2024-03-02 00:00:00.000,\r\n\
+             C:\\Users\\analyst\\gone.doc,300,false,,\r\n\
+             C:\\Tools\\a_b.exe,,false,2024-02-29 00:00:00.000,z\r\n\
+             ,5,true,2024-03-01 00:00:00.500,\r\n"
+        );
+        // The columns asked for, in the order asked for; the rows that
+        // pass the filter, in the order they are sorted; and more of them
+        // than a screenful would be made to hold.
+        let narrowed = format!(
+            "a=files&t=tsv&s=size&d=desc&n=1&o=1&c={}&f={}",
+            in_address(r#"["size","path"]"#),
+            in_address(r#"{"in_use":{"op":"is","value":"true","type":"boolean"}}"#)
+        );
+        assert_eq!(
+            file(&served, &narrowed),
+            "size\tpath\r\n\
+             1000\tC:\\\\Windows\\\\notepad.exe\r\n\
+             20\tC:\\\\Users\\\\analyst\\\\50%_done.txt\r\n\
+             5\t\r\n"
+        );
+        // A search narrows it as it narrows the page.
+        assert_eq!(
+            file(&served, "a=files&t=csv&q=ANALYST&c=%5B%22path%22%5D"),
+            "path\r\nC:\\Users\\analyst\\50%_done.txt\r\nC:\\Users\\analyst\\gone.doc\r\n"
+        );
+        // The file's name says which artifact it is of, and whether it is
+        // all of it.
+        let (head, _) = exported(&served, "a=files&t=csv");
+        assert!(head.contains("filename*=UTF-8''files.csv\r\n"), "{head}");
+        assert!(head.contains("Content-Type: text/csv; charset=utf-8\r\n"));
+        let (head, _) = exported(&served, "a=files&t=tsv&q=exe");
+        assert!(
+            head.contains("filename*=UTF-8''files_filtered.tsv\r\n"),
+            "{head}"
+        );
+        assert!(head.contains("Content-Type: text/tab-separated-values; charset=utf-8\r\n"));
+        // What cannot be exported is refused before anything is sent, with
+        // why.
+        for (query, why) in [
+            ("a=files", "the format must be csv or tsv"),
+            ("a=files&t=xls", "the format must be csv or tsv"),
+            ("a=files&t=csv&c=%5B%5D", "no column is shown"),
+            ("a=files&t=csv&c=%5B%22nope%22%5D", "no field named nope"),
+            ("a=none&t=csv", "no such artifact in this report"),
+        ] {
+            let (head, body) = exported(&served, query);
+            assert!(head.starts_with("HTTP/1.1 400 Bad Request"), "{query}");
+            assert!(String::from_utf8(body.unwrap()).unwrap().contains(why));
+        }
+        let _ = std::fs::remove_file(database);
+    }
+
+    #[test]
+    fn an_export_writes_text_as_collected_unless_asked_to_neutralise_formulas() {
+        let database = std::env::temp_dir().join(format!(
+            "forensickle-export-test-{}.sqlite",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&database);
+        let db = Connection::open(&database).unwrap();
+        db.execute_batch("CREATE TABLE a0 (c0, c1, c2, c3);")
+            .unwrap();
+        let entries = [
+            json!({"command": "=cmd|' /C calc'!A0", "change": -5, "ratio": 0.25, "runs": [1_709_251_200_000i64]}),
+            json!({"command": "-a, \"b\"\r\nc\td", "change": 7, "ratio": -1.5, "runs": [{"at": 1}, "x"]}),
+            json!({"command": "@SUM(1)", "change": null, "ratio": 1e21, "runs": ["-n"]}),
+        ];
+        let columns: Vec<String> = ["command", "change", "ratio", "runs"]
+            .iter()
+            .map(|c| c.to_string())
+            .collect();
+        let mut seen = vec![Seen::default(); columns.len()];
+        for entry in &entries {
+            let values: Vec<Sql> = columns
+                .iter()
+                .enumerate()
+                .map(|(n, column)| {
+                    seen[n].note(&entry[column]);
+                    stored(&entry[column])
+                })
+                .collect();
+            db.execute(
+                "INSERT INTO a0 VALUES (?, ?, ?, ?)",
+                params_from_iter(values),
+            )
+            .unwrap();
+        }
+        let table = Table {
+            name: "a0".into(),
+            types: columns.iter().zip(&seen).map(|(c, s)| s.kind(c)).collect(),
+            nested: seen.iter().map(|s| s.nested).collect(),
+            columns,
+            rows: entries.len() as u64,
+            seen: Vec::new(),
+            apart: false,
+        };
+        let served = Served {
+            page: String::new(),
+            database: database.clone(),
+            tables: RwLock::new([("shell".to_string(), table)].into_iter().collect()),
+            waiting: BTreeMap::new(),
+            package: PathBuf::new(),
+            sources: BTreeMap::new(),
+            key: "key".into(),
+        };
+        // As collected: the file says what the report says.
+        assert_eq!(
+            file(&served, "a=shell&t=csv"),
+            "command,change,ratio,runs\r\n\
+             =cmd|' /C calc'!A0,-5,0.25,1709251200000\r\n\
+             \"-a, \"\"b\"\"\r\nc\td\",7,-1.5,\"{\"\"at\"\":1}, x\"\r\n\
+             @SUM(1),,1e+21,-n\r\n"
+        );
+        // Neutralised: text that begins as a formula does has a quote
+        // before it, and a number is still the number it was. A list the
+        // page shows as times is written as times.
+        assert_eq!(
+            file(&served, "a=shell&t=csv&x=1&l=%5B%22runs%22%5D"),
+            "command,change,ratio,runs\r\n\
+             '=cmd|' /C calc'!A0,-5,0.25,2024-03-01 00:00:00.000\r\n\
+             \"'-a, \"\"b\"\"\r\nc\td\",7,-1.5,\"{\"\"at\"\":1}, x\"\r\n\
+             '@SUM(1),,1e+21,'-n\r\n"
+        );
+        assert_eq!(
+            file(&served, "a=shell&t=tsv&x=1&c=%5B%22command%22%5D"),
+            "command\r\n'=cmd|' /C calc'!A0\r\n'-a, \"b\"\\r\\nc\\td\r\n'@SUM(1)\r\n"
+        );
+        let _ = std::fs::remove_file(database);
+    }
+
+    #[test]
+    fn an_export_that_cannot_be_finished_is_left_unfinished() {
+        let (served, database) = served();
+        // The table is gone from under the report: nothing can be read.
+        Connection::open(&database)
+            .unwrap()
+            .execute_batch("DROP TABLE a0;")
+            .unwrap();
+        let (head, body) = exported(&served, "a=files&t=csv");
+        assert!(head.starts_with("HTTP/1.1 200 OK"));
+        assert_eq!(body, None);
+        let _ = std::fs::remove_file(database);
     }
 
     #[test]

@@ -5,6 +5,7 @@
 //! scheduled and on-demand tasks, streamed upload) builds on the same core.
 
 mod enrich;
+mod export;
 mod extract;
 #[cfg(feature = "gui")]
 mod gui;

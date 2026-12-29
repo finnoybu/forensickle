@@ -145,6 +145,14 @@ th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-l
 #columns-popup { max-height: 60vh; overflow-y: auto; min-width: 220px; }
 #columns-popup label { display: flex; align-items: center; gap: 8px; padding: 3px 2px; cursor: pointer; }
 #columns-popup .actions { justify-content: flex-start; margin-bottom: 8px; gap: 12px; }
+#export-popup { width: 340px; }
+#export-popup label { display: flex; align-items: flex-start; gap: 8px; padding: 3px 2px; cursor: pointer; }
+#export-popup label input { margin-top: 2px; }
+#export-what { margin-bottom: 8px; }
+#export-popup .filter-hint { margin: 2px 0 10px 23px; }
+#export-state { font-size: 12px; margin-bottom: 8px; min-height: 16px; overflow-wrap: anywhere; }
+#export-state.bad { color: var(--bad, #f87171); }
+#export-go:disabled { opacity: 0.5; cursor: default; }
 
 /* Detail panel */
 #detail { width: 400px; min-width: 400px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-surface); display: none; flex-direction: column; overflow: hidden; }
@@ -194,6 +202,7 @@ th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-l
         <span id="filters-summary" class="muted"></span>
         <span class="spacer"></span>
         <span id="row-count"></span>
+        <button class="btn" id="export-btn" type="button" title="Save this view of the table as a .csv or .tsv file">Export</button>
         <button class="btn" id="columns-btn" type="button">Columns</button>
         <input type="search" id="search" placeholder="Search all columns..." autocomplete="off" spellcheck="false">
       </div>
@@ -219,6 +228,17 @@ th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-l
   <div class="popup-title">Columns</div>
   <div class="actions"><button class="link" id="columns-all" type="button">Show all</button><button class="link" id="columns-none" type="button">Hide all</button></div>
   <div id="columns-list"></div>
+</div>
+
+<div id="export-popup" class="popup">
+  <div class="popup-title">Export this view</div>
+  <div id="export-what"></div>
+  <label><input type="radio" name="export-format" value="csv" checked><span>.csv, values separated by commas</span></label>
+  <label><input type="radio" name="export-format" value="tsv"><span>.tsv, values separated by tabs</span></label>
+  <label><input type="checkbox" id="export-neutralise"><span>Neutralise formulas for spreadsheet programs</span></label>
+  <div class="filter-hint">Left unticked, every value is written exactly as collected. Ticked, text that begins with =, +, - or @ is written with a single quote before it, so that a spreadsheet program does not run it as a formula.</div>
+  <div id="export-state"></div>
+  <div class="actions"><button class="btn" id="export-close" type="button">Close</button><button class="btn primary" id="export-go" type="button">Export</button></div>
 </div>
 
 <input type="file" id="package-file" accept=".zip" hidden>
@@ -856,6 +876,7 @@ function draw(view) {
   }
   $('columns-btn').textContent = hidden.size ? `Columns (${shown.length} of ${columns.length})` : 'Columns';
   $('columns-btn').style.display = columns.length ? '' : 'none';
+  $('export-btn').style.display = columns.length ? '' : 'none';
 
   const nav = $('pagination');
   nav.innerHTML = '';
@@ -997,6 +1018,7 @@ function place(popup, anchor) {
 function closePopups() {
   $('filter-popup').classList.remove('on');
   $('columns-popup').classList.remove('on');
+  $('export-popup').classList.remove('on');
   popupCol = null;
 }
 function setValueInput(type, op) {
@@ -1537,6 +1559,215 @@ function showPage() {
   });
 }
 
+/* ---------- export ---------- */
+// The table as a file a spreadsheet or another tool can read: the view the
+// reader has of it. The rows that pass the search and the filters, every
+// one of them and not only the page in view, in the order they are sorted,
+// with the columns that are shown, in the order they are shown, and each
+// value as the table shows it. The agent writes the same file for the rows
+// it holds (export.rs); the rules here and there are the same:
+// - UTF-8, beginning with a byte order mark, so that a spreadsheet program
+//   does not read it in the machine's own code page;
+// - .csv as RFC 4180 has it: a value holding a comma, a quote or a line
+//   break is quoted, a quote inside it is doubled, rows end with CRLF;
+// - .tsv has no quoting: a tab is written \t, a line break \n or \r, and a
+//   backslash \\, so one row stays one line. Rows end with CRLF;
+// - a value is written exactly as collected. Only if the reader asks is
+//   text that begins with =, +, - or @ written with a single quote before
+//   it. A number, a time or a boolean is never changed.
+const FORMULA = /^[=+\-@]/;
+function exportField(v, type, col, how) {
+  if (v === null || v === undefined) return '';
+  let text = cellText(v, type, col);
+  if (how.neutralise && typeof v !== 'number' && typeof v !== 'boolean' && FORMULA.test(text)) text = "'" + text;
+  if (how.format === 'csv') return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  return text.replace(/\\/g, '\\\\').replace(/\t/g, '\\t').replace(/\n/g, '\\n').replace(/\r/g, '\\r');
+}
+const exportLine = (fields, how) => fields.join(how.format === 'csv' ? ',' : '\t') + '\r\n';
+const exportRow = (row, how) => exportLine(how.shown.map(col => exportField(row[col], how.types[col], col, how)), how);
+// The columns' names are the program's own, and are never changed.
+const exportHead = how => exportLine(how.shown.map(col => exportField(col, 'string', col, { format: how.format })), how);
+
+/* Gathers a file a piece at a time. The pieces are handed to the browser
+   as they fill, so the file is not held twice. */
+class Gathered {
+  constructor() { this.parts = []; this.text = ''; }
+  write(text) { this.text += text; if (this.text.length > 4 << 20) this.settle(); }
+  bytes(bytes) { this.settle(); this.parts.push(new Blob([bytes])); }
+  settle() { if (this.text) { this.parts.push(new Blob([this.text])); this.text = ''; } }
+  file(type) { this.settle(); return new Blob(this.parts, { type }); }
+}
+/* Lines kept as bytes, outside the room a page has for text, so that they
+   can be written out in another order than they were read in. */
+class KeptLines {
+  constructor(count) {
+    this.blocks = []; this.at = 0; this.encoder = new TextEncoder();
+    this.block = new Uint32Array(count); this.start = new Uint32Array(count); this.size = new Uint32Array(count);
+  }
+  keep(n, line) {
+    const most = line.length * 3;
+    let block = this.blocks[this.blocks.length - 1];
+    if (!block || block.length - this.at < most) { block = new Uint8Array(Math.max(16 << 20, most)); this.blocks.push(block); this.at = 0; }
+    const { written } = this.encoder.encodeInto(line, block.subarray(this.at));
+    this.block[n] = this.blocks.length - 1; this.start[n] = this.at; this.size[n] = written;
+    this.at += written;
+  }
+  line(n) { return this.blocks[this.block[n]].subarray(this.start[n], this.start[n] + this.size[n]); }
+}
+
+/* What makes the view what it is. An export is of one view: if the reader
+   changes it while a file is being written, the writing is stopped. */
+const viewStamp = () => JSON.stringify([current, tab, searchText.trim().toLowerCase(), filters, sortCol, sortAsc, columns.filter(c => !hidden.has(c))]);
+const narrowed = () => Object.keys(filters).length > 0 || searchText.trim() !== '';
+/* How many rows the view holds, or why it cannot be exported yet. */
+function exportable() {
+  const shown = columns.filter(c => !hidden.has(c));
+  if (!shown.length) return { why: 'Every column is hidden, so there is nothing to export. Use Columns to show some.' };
+  if (tab === 'entries' && indexing[current]) return { why: 'The entries are still being indexed. They can be exported once they are all in.' };
+  if (remote) {
+    if (remote.failed || !remote.view) return { why: remote.failed ? `The entries could not be read: ${remote.failed}` : 'The table is still loading.' };
+    return { rows: remote.view.matched, shown };
+  }
+  if (scan) {
+    const q = scan.query;
+    if (scan.failed || (q && q.failed)) return { why: `The entries could not be read from the package: ${scan.failed || q.failed}` };
+    if (!q || !q.done || q.key !== JSON.stringify([searchText.trim().toLowerCase(), filters, sortCol])) return { why: 'The entries are still being read from the package. They can be exported once the table shows how many there are.' };
+    return { rows: q.matched, shown };
+  }
+  // Rows this page does not hold are not exported as if there were none.
+  if (tab === 'entries' && !rows.length && (packageState(current) || isLarge(current))) return { why: emptyMessage() };
+  return { rows: visibleRows().length, shown };
+}
+let exporting = null;     // set while a file is being written here
+function exportState(text, bad) {
+  const state = $('export-state');
+  state.textContent = text || '';
+  state.classList.toggle('bad', !!bad);
+}
+function openExport(anchor) {
+  const wasOpen = $('export-popup').classList.contains('on');
+  closePopups();
+  if (wasOpen) return;
+  const can = exportable();
+  if (!exporting) exportState(can.why || '', !!can.why);
+  $('export-what').textContent = can.why ? '' :
+    `${can.rows.toLocaleString()} row${can.rows === 1 ? '' : 's'}${narrowed() ? ' that match the search and filters' : ''}, ` +
+    `${can.shown.length === columns.length ? `all ${columns.length} columns` : `${can.shown.length} of ${columns.length} columns`}, ` +
+    `${sortCol === null ? 'in the order collected' : `sorted by ${sortCol}`}. Every row, not only the page in view.`;
+  $('export-go').disabled = !!can.why || !!exporting;
+  place($('export-popup'), anchor);
+}
+function saveFile(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function startExport() {
+  const can = exportable();
+  if (can.why || exporting) return;
+  const format = document.querySelector('input[name="export-format"]:checked').value;
+  const how = { format, neutralise: $('export-neutralise').checked, shown: can.shown, types: Object.assign({}, types) };
+  const name = `${current}${tab === 'sources' ? '_source_files' : ''}${narrowed() ? '_filtered' : ''}.${format}`;
+  const n = x => x.toLocaleString();
+  if (remote) {
+    // The agent has the rows, and writes the file as it reads them; the
+    // browser saves it as a download, and says so if it is cut short.
+    const query = new URLSearchParams({ a: remote.id, q: searchText.trim(), t: format, c: JSON.stringify(how.shown) });
+    if (how.neutralise) query.set('x', '1');
+    if (sortCol !== null) { query.set('s', sortCol); query.set('d', sortAsc ? 'asc' : 'desc'); }
+    if (Object.keys(filters).length) query.set('f', JSON.stringify(filters));
+    const lists = how.shown.filter(col => timeLists.has(col));
+    if (lists.length) query.set('l', JSON.stringify(lists));
+    const address = 'export?' + query;
+    if (address.length > 12000) { exportState('This view has too many filters and columns to ask the agent for in one request. Hide some columns or clear some filters.', true); return; }
+    const a = document.createElement('a');
+    a.href = address; a.download = name; a.rel = 'noreferrer';
+    a.click();
+    exportState(`The agent is writing ${n(can.rows)} row${can.rows === 1 ? '' : 's'} to ${name}. The browser saves it with its other downloads, and says there if it could not be finished.`);
+    return;
+  }
+  const mine = exporting = { stamp: viewStamp() };
+  const button = $('export-btn');
+  $('export-go').disabled = true;
+  const said = text => { button.textContent = text; if ($('export-popup').classList.contains('on')) exportState(text); };
+  const changed = () => exporting !== mine || viewStamp() !== mine.stamp;
+  let rested = Date.now();
+  // Lets the page be used meanwhile, and gives back whether the view is
+  // still the one being exported.
+  const rest = async text => {
+    if (Date.now() - rested < 50) return true;
+    said(text);
+    await new Promise(r => setTimeout(r));
+    rested = Date.now();
+    return !changed();
+  };
+  const out = new Gathered();
+  let written = 0;
+  try {
+    out.write('\uFEFF' + exportHead(how));
+    if (scan) {
+      // Every entry is read from the package again, in the order it holds
+      // them, and those the view holds are written.
+      const id = scan.id, q = scan.query, layout = layouts[id];
+      const keep = matcher(Object.entries(filters), searchText.trim().toLowerCase());
+      const narrowing = q.narrowing;
+      if (q.sortBy !== null && q.orderAsc !== sortAsc) sortQuery(q);
+      const kept = q.sortBy !== null ? new KeptLines(q.matched) : null;
+      let read = 0;
+      for (const part of results[id].entries_files || []) {
+        const lines = new Lines(part);
+        while (await lines.more()) {
+          if (changed()) { lines.cancel(); throw { stopped: true }; }
+          for (const bytes of lines.held) {
+            const row = rowOf(bytes, layout.templates);
+            if (narrowing && !keep(row)) continue;
+            if (written >= q.matched) throw new Error('the package holds more matching entries than the table showed');
+            if (kept) kept.keep(written, exportRow(row, how)); else out.write(exportRow(row, how));
+            written++;
+          }
+          read += lines.held.length;
+          if (!await rest(`Exporting: ${n(read)} of ${n(results[id].entry_count || 0)} read`)) { lines.cancel(); throw { stopped: true }; }
+        }
+      }
+      if (written !== q.matched) throw new Error(`${n(written)} entries were found in the package for a view of ${n(q.matched)}`);
+      if (kept) {
+        let block = new Uint8Array(8 << 20), at = 0;
+        for (let i = 0; i < q.matched; i++) {
+          const line = kept.line(q.order[i]);
+          if (at + line.length > block.length) { out.bytes(block.subarray(0, at)); block = new Uint8Array(Math.max(8 << 20, line.length)); at = 0; }
+          block.set(line, at); at += line.length;
+          if (i % 20000 === 0 && !await rest(`Exporting: ${n(i)} of ${n(q.matched)} written`)) throw { stopped: true };
+        }
+        out.bytes(block.subarray(0, at));
+      }
+    } else {
+      const data = visibleRows();
+      for (const row of data) {
+        out.write(exportRow(row, how));
+        written++;
+        if (written % 2000 === 0 && !await rest(`Exporting: ${n(written)} of ${n(data.length)}`)) throw { stopped: true };
+      }
+    }
+    if (changed()) throw { stopped: true };
+    saveFile(out.file(format === 'csv' ? 'text/csv;charset=utf-8' : 'text/tab-separated-values;charset=utf-8'), name);
+    exporting = null;
+    button.textContent = 'Export';
+    exportState(`${n(written)} row${written === 1 ? '' : 's'} written to ${name}.`);
+  } catch (e) {
+    // No file is saved: one cut short could be taken for a whole one.
+    if (exporting === mine) exporting = null;
+    button.textContent = 'Export';
+    const why = e && e.stopped ? 'The export was stopped because the view changed while it was being written. No file was saved.'
+      : e instanceof RangeError ? 'This view is too large to be sorted and written by the browser. No file was saved. Export it unsorted, or open the package with the agent (forensickle-agent view <package>), which has no such limit.'
+      : `The export could not be finished, and no file was saved: ${(e && e.message) || e}`;
+    exportState(why, true);
+    if (!$('export-popup').classList.contains('on')) { place($('export-popup'), button); $('export-what').textContent = ''; }
+  }
+  $('export-go').disabled = !!exportable().why;
+}
+
 /* ---------- wiring ---------- */
 $('package-file').addEventListener('change', e => {
   const file = e.target.files[0];
@@ -1562,6 +1793,9 @@ $('search').addEventListener('input', e => {
   if (remote || scan) searchTimer = setTimeout(render, 350); else render();
 });
 $('columns-btn').addEventListener('click', e => { e.stopPropagation(); openColumns(e.currentTarget); });
+$('export-btn').addEventListener('click', e => { e.stopPropagation(); openExport(e.currentTarget); });
+$('export-close').addEventListener('click', closePopups);
+$('export-go').addEventListener('click', startExport);
 $('columns-all').addEventListener('click', () => { hidden = new Set(); openColumnsRefresh(); });
 $('columns-none').addEventListener('click', () => { hidden = new Set(columns); openColumnsRefresh(); });
 function openColumnsRefresh() {
@@ -1575,7 +1809,7 @@ $('detail-close').addEventListener('click', () => { selected = null; $('detail')
 document.addEventListener('click', e => { if (!e.target.closest('.popup')) closePopups(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    if ($('filter-popup').classList.contains('on') || $('columns-popup').classList.contains('on')) closePopups();
+    if (['filter-popup', 'columns-popup', 'export-popup'].some(id => $(id).classList.contains('on'))) closePopups();
     else if (selected) { selected = null; $('detail').classList.remove('on'); redraw(); }
   }
   if (e.key === 'Enter' && $('filter-popup').classList.contains('on') && $('filter-popup').contains(document.activeElement)) applyFilter();

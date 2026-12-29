@@ -580,6 +580,40 @@ artifact its entries and its source files with their hashes and timestamps.
 Tables can be searched, filtered per column, sorted, and trimmed to chosen
 columns; selecting a row shows every field in full. Times are shown in UTC.
 
+Each table has an Export button, which saves the reader's view of it as a
+`.csv` or a `.tsv` file: the rows that pass the search and the filters, every
+one of them and not only the page in view, in the order they are sorted, with
+the columns that are shown, in the order they are shown. The first row names
+the columns. Each value is written as the table shows it, so the file can be
+checked against the report, and the file's name says which artifact it is of
+(`prefetch.csv`, or `prefetch_filtered.csv` where a search or a filter
+narrows it).
+
+- The file is UTF-8 and begins with a byte order mark, without which some
+  spreadsheet programs read it in the machine's own code page and garble
+  names outside ASCII without saying so. A few command-line tools read the
+  mark as part of the first column's name.
+- `.csv` follows RFC 4180: a value holding a comma, a quote or a line break
+  is quoted, a quote inside it is doubled, and rows end with CRLF.
+- `.tsv` has no quoting, so a tab is written as `\t`, a line break as `\n`
+  or `\r`, and a backslash as `\\`. One row stays one line and the value can
+  be had back. Rows end with CRLF.
+- Every value is written exactly as collected. A spreadsheet program reads
+  text that begins with `=`, `+`, `-` or `@` as a formula, and such text
+  comes from the machine examined (file names, command lines, browsing
+  history), so the dialog has a checkbox, not ticked by default: "Neutralise
+  formulas for spreadsheet programs". Ticked, each such text is written with
+  a single quote before it. Numbers, times and booleans are never changed,
+  so a negative number stays a number. With the box unticked, every value in
+  the file equals the value in the report.
+- There is no limit on rows. Served by the agent, the file is written as it
+  is read from the index and takes no more memory for millions of rows than
+  for ten. Where the page holds the rows, or reads them from the package, the
+  browser writes it. An export that cannot be finished saves no file, or is
+  reported by the browser as a download that failed: a file cut short could
+  be taken for a whole one. Changing the view while the browser is writing a
+  file stops the export for the same reason.
+
 Everything in a package came from an endpoint and may be hostile. The page
 writes values as text only, and the data is escaped so that nothing in it can
 end the script it is embedded in.
