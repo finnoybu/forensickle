@@ -36,6 +36,7 @@
         "%PROGRAMFILES%\\Amazon\\SSM\\amazon-ssm-agent.json",
         "%PROGRAMFILES%\\Amazon\\SSM\\seelog.xml",
         "%SYSTEMDRIVE%\\WindowsAzure\\Logs\\*.log",
+        "%SYSTEMDRIVE%\\WindowsAzure\\Logs\\Plugins\\*\\*\\*.log",
         "%PROGRAMDATA%\\Amazon\\SSM\\InstanceData\\registration",
         "%PROGRAMDATA%\\Amazon\\SSM\\InstanceData\\Vault\\Store\\*",
         "%PROGRAMDATA%\\Amazon\\SSM\\InstanceData\\*\\document\\orchestration\\**\\*",

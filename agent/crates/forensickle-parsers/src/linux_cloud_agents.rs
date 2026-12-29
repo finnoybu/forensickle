@@ -7,7 +7,8 @@
 //!
 //! On Windows, both agents' logs are read (`%PROGRAMDATA%\Amazon\SSM\Logs`,
 //! `C:\WindowsAzure\Logs`, where the Azure agent writes its own line
-//! form, one log in UTF-16), the SSM agent's settings, and what SSM keeps
+//! form, one log in UTF-16, and on an Azure machine each handler's log in
+//! `Plugins\<handler>\<version>`), the SSM agent's settings, and what SSM keeps
 //! in `%PROGRAMDATA%\Amazon\SSM\InstanceData` as it does in
 //! `/var/lib/amazon/ssm`: the commands it ran (the script is
 //! `_script.ps1`; `stdoutConsole` and `stderrConsole` are given among the
@@ -190,6 +191,16 @@ fn azure_windows_line(entry: &mut Map<String, Value>, text: &str) -> bool {
         return false;
     };
     let rest = rest.trim_start();
+    // An extension's record of the commands it ran
+    // (`Plugins\<handler>\<version>\CommandExecution.log`):
+    // `[2026-12-29T13:31:44.123Z] Executing: ...`.
+    if head.len() > 10 && head.as_bytes()[4] == b'-' && head.as_bytes()[10] == b'T' {
+        if crate::ai_tools::written_time(head).is_some() {
+            when(entry, head);
+            put(entry, "message", json!(rest));
+            return true;
+        }
+    }
     if !head.is_empty() && head.bytes().all(|b| b.is_ascii_digit()) {
         let (time, after) = rest.split_once(' ').unwrap_or((rest, ""));
         if crate::ai_tools::written_time(time).is_none() {
@@ -965,6 +976,35 @@ mod tests {
         assert_eq!(monitor["time_written"], "2026/12/29 00:12:33.771");
         assert!(monitor["timestamp"].is_null(), "a local time has no zone");
         assert_eq!(monitor["message"], "Starting lab monitor");
+    }
+
+    #[test]
+    fn azure_handler_logs_on_an_azure_machine() {
+        let rc = r"C:\WindowsAzure\Logs\Plugins\Microsoft.CPlat.Core.RunCommandWindows\1.1.23";
+        let entries = read(&[
+            source(
+                &format!(r"{rc}\CommandExecution.log"),
+                "[2026-12-29T13:31:44.123Z] Executing: lab.cmd\r\n######\r\nExecution Output:\r\n",
+            ),
+            source(
+                &format!(r"{rc}\RunCommandExtension.log"),
+                "[1234+00000001] [12/29/2026 13:31:44.15] [Info] Command execution finished\r\n",
+            ),
+        ]);
+        assert_eq!(entries.len(), 4);
+        assert!(entries
+            .iter()
+            .all(|e| e["agent"] == "azure" && e["record"] == "log"));
+        let ran = &entries[0];
+        assert_eq!(ran["time_written"], "2026-12-29T13:31:44.123Z");
+        assert_eq!(ran["timestamp"], 1798551104123i64);
+        assert_eq!(ran["message"], "Executing: lab.cmd");
+        assert_eq!(entries[1]["message"], "######");
+        assert!(entries[1]["timestamp"].is_null());
+        let handler = &entries[3];
+        assert_eq!(handler["component"], "1234+00000001");
+        assert_eq!(handler["level"], "Info");
+        assert_eq!(handler["message"], "Command execution finished");
     }
 
     #[test]

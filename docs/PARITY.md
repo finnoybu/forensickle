@@ -2944,8 +2944,20 @@ looked for its cloud and wrote what it found.
   signed the session in as `ssm-user`, a local account it made in
   Administrators the first time; `local_accounts` gives it, with its
   creation time and group, disabled once the session had ended.
-- Not read on Windows yet: what Azure's own agent keeps in
-  `C:\WindowsAzure\Logs\Plugins` on an Azure machine (not seen).
+- Then a Windows Server 2022 machine was made in Azure itself (Azure
+  Edition, VM agent as Azure installs it), with no public address, and
+  a script was run on it with Run Command (the handler
+  `Microsoft.CPlat.Core.RunCommandWindows` 1.1.23) and another with the
+  Custom Script Extension (1.10.24) (2026-12-29). The collector was run
+  on it with the full profile, with no error. Each run's settings,
+  report and Run Command's script were already read from
+  `C:\Packages\Plugins`, as on the Arc machine, and the agent's logs
+  in `C:\WindowsAzure\Logs`: 1,852 lines. Each handler keeps its log
+  in `C:\WindowsAzure\Logs\Plugins\<handler>\<version>`, in the
+  handler line form seen under Arc, and a record of each command it ran
+  (`CommandExecution.log`), whose timed lines are
+  `[2026-12-29T13:31:44.123Z] message`. Both are now collected and
+  read, every line, the timed lines in UTC.
 
 ### Windows: Tailscale (2026-12-28)
 
