@@ -5,6 +5,12 @@
 //! the machine: someone holding the cloud account can use them as a way
 //! in, and they leave their scripts and output behind.
 //!
+//! On Windows, both agents' logs are read (`%PROGRAMDATA%\Amazon\SSM\Logs`,
+//! `C:\WindowsAzure\Logs`, where the Azure agent writes its own line
+//! form, one log in UTF-16), and the SSM agent's settings. Where a Windows
+//! machine keeps the commands it was sent has not been seen on one
+//! registered to a cloud account, and is not read.
+//!
 //! What is read, and the row each gives (`record`):
 //!
 //! - `log`: each line of the agents' logs (`/var/log/amazon/ssm`,
@@ -100,7 +106,7 @@ const FIELDS: &[&str] = &[
 const OTHER_FILE_LIMIT: usize = 1 << 20;
 
 fn agent_of(path: &str) -> &'static str {
-    if path.contains("amazon") {
+    if path.to_ascii_lowercase().contains("/amazon/") {
         "aws_ssm"
     } else {
         "azure"
@@ -121,6 +127,55 @@ fn folder(path: &str) -> &str {
 
 fn is_log(path: &str) -> bool {
     path.starts_with("/var/log/")
+        || path.contains("/Amazon/SSM/Logs/")
+        || path.contains("/WindowsAzure/Logs/")
+}
+
+/// The Windows Azure agent's lines: `[00000006] 2026-12-29T00:12:35.898Z
+/// [INFO]  message` (thread, time, level), or, in its monitoring log,
+/// `[00006116:00006048, 2026/12/29, 00:12:33.771, INFO ]  message`
+/// (process and thread, local date and time, level). False for any
+/// other line.
+fn azure_windows_line(entry: &mut Map<String, Value>, text: &str) -> bool {
+    let Some(inner) = text.strip_prefix('[') else {
+        return false;
+    };
+    let Some((head, rest)) = inner.split_once(']') else {
+        return false;
+    };
+    let rest = rest.trim_start();
+    if !head.is_empty() && head.bytes().all(|b| b.is_ascii_digit()) {
+        let (time, after) = rest.split_once(' ').unwrap_or((rest, ""));
+        if crate::ai_tools::written_time(time).is_none() {
+            return false;
+        }
+        when(entry, time);
+        put(entry, "component", json!(head));
+        let after = after.trim_start();
+        let after = match after
+            .strip_prefix('[')
+            .and_then(|level| level.split_once(']'))
+        {
+            Some((level, message)) => {
+                put(entry, "level", json!(level.trim()));
+                message
+            }
+            None => after,
+        };
+        put(entry, "message", json!(after.trim_start()));
+        return true;
+    }
+    let parts: Vec<&str> = head.split(", ").collect();
+    if let [ids, date, clock, level] = parts[..] {
+        if ids.contains(':') && date.len() == 10 && date.as_bytes()[4] == b'/' {
+            when(entry, &format!("{date} {clock}"));
+            put(entry, "component", json!(ids));
+            put(entry, "level", json!(level.trim()));
+            put(entry, "message", json!(rest));
+            return true;
+        }
+    }
+    false
 }
 
 fn is_command_file(path: &str) -> bool {
@@ -149,6 +204,9 @@ fn json_or_text(source: &SourceFile) -> Result<Value, ParseError> {
 /// `2026-12-23T10:00:00.000000Z LEVEL Process Thread message` (waagent).
 /// A line with no time at its start (a continued message) is all message.
 fn log_line(entry: &mut Map<String, Value>, text: &str, waagent: bool) {
+    if azure_windows_line(entry, text) {
+        return;
+    }
     if let Some(rest) = text.strip_prefix("time=") {
         let (time, rest) = rest.split_once(' ').unwrap_or((rest, ""));
         when(entry, time.trim_matches('"'));
@@ -433,7 +491,7 @@ impl Parser for CloudAgents {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux]
+        &[Platform::Linux, Platform::Windows]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -463,83 +521,109 @@ impl Parser for CloudAgents {
         sources: &[SourceFile],
         sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
     ) -> Result<Value, ParseError> {
-        let mut folders: BTreeMap<&str, Vec<&SourceFile>> = BTreeMap::new();
-        let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
-        for source in sources {
-            let path = source.original_path.as_str();
-            if is_log(path) {
+        crate::drive_paths::with_slashes_each(sources, &[], sink, read_each)
+    }
+}
+
+fn read_each(
+    sources: &[SourceFile],
+    sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+) -> Result<Value, ParseError> {
+    let mut folders: BTreeMap<&str, Vec<&SourceFile>> = BTreeMap::new();
+    let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+    for source in sources {
+        let path = source.original_path.as_str();
+        if is_log(path) {
+            continue;
+        }
+        if is_command_file(path) {
+            folders.entry(folder(path)).or_default().push(source);
+            continue;
+        }
+        let (record, entry) = one_file(source);
+        *counts.entry(record).or_default() += 1;
+        sink(Value::Object(entry))?;
+    }
+    for files in folders.values() {
+        *counts.entry("command").or_default() += 1;
+        sink(Value::Object(command(files)))?;
+    }
+    for source in sources.iter().filter(|s| is_log(&s.original_path)) {
+        let path = &source.original_path;
+        let agent = agent_of(path);
+        let waagent = file_name(path).starts_with("waagent.log");
+        let failed = |why: String| {
+            let mut entry = begin(source, FIELDS);
+            put(&mut entry, "agent", json!(agent));
+            put(&mut entry, "record", json!("log"));
+            put(&mut entry, "error", json!(why));
+            entry
+        };
+        let opened = match source.open() {
+            Ok(opened) => opened,
+            Err(why) => {
+                sink(Value::Object(failed(why.to_string())))?;
                 continue;
             }
-            if is_command_file(path) {
-                folders.entry(folder(path)).or_default().push(source);
+        };
+        let mut reader = BufReader::new(opened);
+        let gzip = reader
+            .fill_buf()
+            .map(|head| head.starts_with(&[0x1f, 0x8b]))
+            .unwrap_or(false);
+        let utf16 = reader
+            .fill_buf()
+            .map(|head| head.starts_with(&[0xff, 0xfe]))
+            .unwrap_or(false);
+        let mut reader: Box<dyn BufRead> = if gzip {
+            Box::new(BufReader::new(flate2::read::MultiGzDecoder::new(reader)))
+        } else if utf16 {
+            // The Azure agent's monitoring log is UTF-16: made UTF-8
+            // whole, so that its lines can be split.
+            let mut wide = Vec::new();
+            if let Err(why) = std::io::Read::read_to_end(&mut reader, &mut wide) {
+                sink(Value::Object(failed(why.to_string())))?;
                 continue;
             }
-            let (record, entry) = one_file(source);
-            *counts.entry(record).or_default() += 1;
-            sink(Value::Object(entry))?;
-        }
-        for files in folders.values() {
-            *counts.entry("command").or_default() += 1;
-            sink(Value::Object(command(files)))?;
-        }
-        for source in sources.iter().filter(|s| is_log(&s.original_path)) {
-            let path = &source.original_path;
-            let agent = agent_of(path);
-            let waagent = file_name(path).starts_with("waagent.log");
-            let failed = |why: String| {
-                let mut entry = begin(source, FIELDS);
-                put(&mut entry, "agent", json!(agent));
-                put(&mut entry, "record", json!("log"));
-                put(&mut entry, "error", json!(why));
-                entry
-            };
-            let opened = match source.open() {
-                Ok(opened) => opened,
+            let units: Vec<u16> = wide[2..]
+                .chunks_exact(2)
+                .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+                .collect();
+            Box::new(std::io::Cursor::new(
+                String::from_utf16_lossy(&units).into_bytes(),
+            ))
+        } else {
+            Box::new(reader)
+        };
+        let mut raw = Vec::new();
+        let mut number = 0u64;
+        loop {
+            raw.clear();
+            match reader.read_until(b'\n', &mut raw) {
+                Ok(0) => break,
+                Ok(_) => {}
                 Err(why) => {
                     sink(Value::Object(failed(why.to_string())))?;
-                    continue;
+                    break;
                 }
-            };
-            let mut reader = BufReader::new(opened);
-            let gzip = reader
-                .fill_buf()
-                .map(|head| head.starts_with(&[0x1f, 0x8b]))
-                .unwrap_or(false);
-            let mut reader: Box<dyn BufRead> = if gzip {
-                Box::new(BufReader::new(flate2::read::MultiGzDecoder::new(reader)))
-            } else {
-                Box::new(reader)
-            };
-            let mut raw = Vec::new();
-            let mut number = 0u64;
-            loop {
-                raw.clear();
-                match reader.read_until(b'\n', &mut raw) {
-                    Ok(0) => break,
-                    Ok(_) => {}
-                    Err(why) => {
-                        sink(Value::Object(failed(why.to_string())))?;
-                        break;
-                    }
-                }
-                number += 1;
-                let text = String::from_utf8_lossy(&raw);
-                let text = text.trim_end_matches(['\n', '\r']);
-                if text.trim().is_empty() {
-                    continue;
-                }
-                *counts.entry("log").or_default() += 1;
-                let mut entry = begin(source, FIELDS);
-                put(&mut entry, "agent", json!(agent));
-                put(&mut entry, "record", json!("log"));
-                put(&mut entry, "line", json!(number));
-                put(&mut entry, "text", json!(text));
-                log_line(&mut entry, text, waagent);
-                sink(Value::Object(entry))?;
             }
+            number += 1;
+            let text = String::from_utf8_lossy(&raw);
+            let text = text.trim_end_matches(['\n', '\r']);
+            if text.trim().is_empty() {
+                continue;
+            }
+            *counts.entry("log").or_default() += 1;
+            let mut entry = begin(source, FIELDS);
+            put(&mut entry, "agent", json!(agent));
+            put(&mut entry, "record", json!("log"));
+            put(&mut entry, "line", json!(number));
+            put(&mut entry, "text", json!(text));
+            log_line(&mut entry, text, waagent);
+            sink(Value::Object(entry))?;
         }
-        Ok(json!(counts))
     }
+    Ok(json!(counts))
 }
 
 #[cfg(test)]
@@ -709,5 +793,50 @@ mod tests {
             logs[1]["message"],
             "version=1.3.2 operation=enable seq=0 event=start"
         );
+    }
+
+    #[test]
+    fn the_agents_logs_where_windows_keeps_them() {
+        let wide: Vec<u8> = [0xff, 0xfe]
+            .into_iter()
+            .chain(
+                "[00001111:00002222, 2026/12/29, 00:12:33.771, INFO ]  Starting lab monitor\r\n"
+                    .encode_utf16()
+                    .flat_map(u16::to_le_bytes),
+            )
+            .collect();
+        let entries = read(&[
+            source(
+                r"C:\ProgramData\Amazon\SSM\Logs\amazon-ssm-agent.log",
+                "2026-12-29 00:11:50.5379 INFO Starting up windows agent\r\n",
+            ),
+            source(
+                r"C:\WindowsAzure\Logs\WaAppAgent.log",
+                "[00000006] 2026-12-29T00:12:35.898Z [INFO]  Lab agent starting\r\n   netstat line kept as it is\r\n",
+            ),
+            SourceFile::from_bytes(r"C:\WindowsAzure\Logs\MonitoringAgent.log", wide),
+        ]);
+        assert_eq!(entries.len(), 4);
+        let ssm = &entries[0];
+        assert_eq!(ssm["agent"], "aws_ssm");
+        assert_eq!(ssm["level"], "INFO");
+        assert_eq!(ssm["time_written"], "2026-12-29 00:11:50.5379");
+        assert_eq!(
+            ssm["path"],
+            r"C:\ProgramData\Amazon\SSM\Logs\amazon-ssm-agent.log"
+        );
+        let azure = &entries[1];
+        assert_eq!(azure["agent"], "azure");
+        assert_eq!(azure["component"], "00000006");
+        assert_eq!(azure["level"], "INFO");
+        assert_eq!(azure["timestamp"], 1798503155898i64);
+        assert_eq!(azure["message"], "Lab agent starting");
+        assert_eq!(entries[2]["message"], "   netstat line kept as it is");
+        assert_eq!(entries[2]["line"], 2);
+        let monitor = &entries[3];
+        assert_eq!(monitor["component"], "00001111:00002222");
+        assert_eq!(monitor["time_written"], "2026/12/29 00:12:33.771");
+        assert!(monitor["timestamp"].is_null(), "a local time has no zone");
+        assert_eq!(monitor["message"], "Starting lab monitor");
     }
 }

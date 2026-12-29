@@ -18,7 +18,7 @@
 //!   `/etc/cloudflared/token` or a systemd unit, with the account and
 //!   tunnel it names.
 //! - Tailscale (`/var/lib/tailscale/tailscaled.state`, on Windows
-//!   `%PROGRAMDATA%\\Tailscale\\server-state.conf`): each account
+//!   `%PROGRAMDATA%\Tailscale\server-state.conf`): each account
 //!   signed in (`profile`), with its control server, tailnet, when it
 //!   signed in, and its preferences: Tailscale SSH, routes and exit node
 //!   offered, the exit node used; and each address `tailscale serve` or

@@ -2886,6 +2886,31 @@ sharing is in `remote_management`); `docker_containers` (on a Mac the
 containers are inside a Linux disk image); `cloud_agents` (needs a
 machine registered to a cloud account).
 
+### Windows: cloud agents, unregistered (2026-12-28)
+
+`cloud_agents` reads, on Windows, the logs of AWS's Systems Manager
+agent and Azure's Windows agent, and the SSM agent's settings. Both
+agents were installed on Windows Server 2022 from their makers' signed
+installers (SSM agent 3.3.6133.0; Azure's Windows VM agent
+2.7.41491.1117), on a machine that is in neither cloud, so each started,
+looked for its cloud and wrote what it found.
+
+- The SSM agent's logs (`C:\ProgramData\Amazon\SSM\Logs`) are in the
+  same form as on Linux: all 138 lines of its log and 43 of its error
+  log, each with its time and level, and the 6 lines of its audit file.
+- Azure's agent writes its own form on Windows (`C:\WindowsAzure\Logs`):
+  `[thread] time [level] message`, and in its monitoring log, which is
+  UTF-16, `[process:thread, date, time, level] message` in local time.
+  Both are read now: every line of the four logs that is not blank,
+  4,415 in all, the network tables the agent writes under a dated line
+  kept as they are, each a line of its own as on Linux.
+- Collected by the agent on the same machine an hour later: all seven
+  log files the agents had written by then, with no error.
+- Not read on Windows yet: the commands sent from the cloud, SSM's
+  record of each document and its sessions, and a registration. These
+  are written only on a machine registered to a cloud account, which
+  the lab does not have.
+
 ### Windows: Tailscale (2026-12-28)
 
 `tunnels` reads Tailscale's state on Windows by the same reader as on

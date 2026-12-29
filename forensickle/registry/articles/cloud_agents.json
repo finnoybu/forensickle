@@ -11,6 +11,7 @@
   ],
   "notes": [
     "The agents remove old folders on their own schedule, and SSM can be set to remove them as soon as a command ends; the cloud's own logs (CloudTrail, the Activity Log) keep the record that outlasts them.",
-    "SSM's registration holds a private key; it is not given in the results, and the file travels in the package when the profile collects it."
+    "SSM's registration holds a private key; it is not given in the results, and the file travels in the package when the profile collects it.",
+    "On Windows, the agents' logs and the SSM agent's settings are read. Where the commands they ran are kept on a Windows machine has not been checked on one registered to a cloud account, and is not read yet."
   ]
 }
