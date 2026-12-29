@@ -128,7 +128,7 @@ impl Identity {
             hostname: hostname(),
             os: platform.as_str().to_string(),
             os_version: os_version(platform),
-            architecture: std::env::consts::ARCH.to_string(),
+            architecture: architecture(),
         };
         (identity, history)
     }
@@ -537,6 +537,103 @@ fn os_version(platform: Platform) -> String {
     version.map(|v| v.trim().to_string()).unwrap_or_default()
 }
 
+/// The machine's processor, not this program's: an x64 build that Windows
+/// on ARM or macOS on Apple silicon is translating still reports the ARM
+/// processor it runs on. In the names the build itself would use
+/// (`x86_64`, `aarch64`), which is what it falls back to where the machine
+/// will not say.
+fn architecture() -> String {
+    named(machine_says().as_deref())
+}
+
+/// What a system calls a processor, in one set of names.
+fn named(machine: Option<&str>) -> String {
+    let Some(machine) = machine.map(str::trim).filter(|name| !name.is_empty()) else {
+        return std::env::consts::ARCH.to_string();
+    };
+    match machine.to_ascii_lowercase().as_str() {
+        "amd64" | "x86_64" | "x64" => "x86_64".to_string(),
+        "arm64" | "aarch64" => "aarch64".to_string(),
+        "x86" | "i386" | "i486" | "i586" | "i686" => "x86".to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// Windows keeps the machine's own answer in the registry. What a process
+/// is told in its environment is the processor it was built for.
+#[cfg(windows)]
+fn machine_says() -> Option<String> {
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
+
+    let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain(std::iter::once(0)).collect() };
+    let key = wide("SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment");
+    let name = wide("PROCESSOR_ARCHITECTURE");
+    let mut text = [0u16; 64];
+    let mut bytes = std::mem::size_of_val(&text) as u32;
+    // SAFETY: each pointer is to a live local buffer that ends in a
+    // terminator, and the buffer written to is passed with its size.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            text.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return None;
+    }
+    let length = text.iter().position(|&unit| unit == 0).unwrap_or(text.len());
+    Some(String::from_utf16_lossy(&text[..length]))
+}
+
+/// The kernel's name for the machine. macOS gives a translated program
+/// the name of the processor it was built for, so it is asked first
+/// whether the processor is Apple silicon.
+#[cfg(unix)]
+fn machine_says() -> Option<String> {
+    #[cfg(target_os = "macos")]
+    {
+        let mut is_arm = 0i32;
+        let mut size = std::mem::size_of::<i32>();
+        // SAFETY: the name ends in a terminator, and the number written to
+        // is passed with its size.
+        let found = unsafe {
+            libc::sysctlbyname(
+                c"hw.optional.arm64".as_ptr(),
+                (&mut is_arm as *mut i32).cast(),
+                &mut size,
+                std::ptr::null_mut(),
+                0,
+            )
+        };
+        if found == 0 && is_arm == 1 {
+            return Some("arm64".to_string());
+        }
+    }
+    // SAFETY: uname fills the struct it is given, zeroed here.
+    let mut name: libc::utsname = unsafe { std::mem::zeroed() };
+    if unsafe { libc::uname(&mut name) } != 0 {
+        return None;
+    }
+    let bytes: Vec<u8> = name
+        .machine
+        .iter()
+        .take_while(|&&c| c != 0)
+        .map(|&c| c as u8)
+        .collect();
+    Some(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+#[cfg(not(any(windows, unix)))]
+fn machine_says() -> Option<String> {
+    None
+}
+
 fn parse_os_release(text: &str) -> Option<String> {
     text.lines()
         .find_map(|l| l.strip_prefix("PRETTY_NAME="))
@@ -562,6 +659,36 @@ mod tests {
             generation: generation.into(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn the_processor_is_named_one_way_whatever_the_system_calls_it() {
+        assert_eq!(named(Some("AMD64")), "x86_64");
+        assert_eq!(named(Some("x86_64")), "x86_64");
+        assert_eq!(named(Some("ARM64")), "aarch64");
+        assert_eq!(named(Some("arm64")), "aarch64");
+        assert_eq!(named(Some("aarch64\n")), "aarch64");
+        assert_eq!(named(Some("x86")), "x86");
+        assert_eq!(named(Some("i686")), "x86");
+        // One with no other name is given as the system gives it.
+        assert_eq!(named(Some("riscv64")), "riscv64");
+        // Where the machine will not say, the build's own is all there is.
+        assert_eq!(named(None), std::env::consts::ARCH);
+        assert_eq!(named(Some("  ")), std::env::consts::ARCH);
+    }
+
+    /// A build for the machine's own processor must agree with the machine.
+    #[test]
+    fn this_machine_names_the_processor_this_test_was_built_for() {
+        if matches!(std::env::consts::ARCH, "x86_64" | "aarch64") && !translated() {
+            assert_eq!(architecture(), std::env::consts::ARCH);
+        }
+    }
+
+    /// Whether this test is itself being translated: an x64 build on an
+    /// ARM machine, where the two rightly differ.
+    fn translated() -> bool {
+        std::env::consts::ARCH == "x86_64" && architecture() == "aarch64"
     }
 
     #[test]
