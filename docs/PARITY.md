@@ -5120,6 +5120,35 @@ beside the artifacts that read particular keys and say what they mean.
   same). No Firefox sign-ins were on the machine; Firefox's file is
   covered by the tests only.
 
+### Shadow copies: older hives and asked files (2026-12-29)
+
+`shadow_copy_files` and `forensickle-agent shadow` were checked on
+Windows Server 2022 with two shadow copies made for the purpose. Before
+the first copy a Run value was set in the machine's `SOFTWARE` hive and
+another in a user's `NTUSER.DAT`, and two files were written in a test
+folder; before the second, the machine's value was changed, the user's
+deleted, one file changed and the other deleted; after it, the machine's
+value was deleted and the file changed again. Windows wrote each change
+to the hives within three minutes, not within the ten seconds first
+allowed, so the copies were made three minutes after each change.
+
+- **The survey of hives, corrected.** It took both copies of `SOFTWARE`
+  and of `SOFTWARE.LOG2` for the files now, though each copy's SHA-256
+  differs from the other's: neither the modified time nor the hive's
+  first block, which the survey compared, had changed. Hives and their
+  logs are now compared by SHA-256. Since then the survey's state for
+  each of the 12 hive and log files of the two copies agrees with their
+  hashes, and it took 27.5 s in place of 16.6 s.
+- **What the copies held, read back.** `forensickle-agent shadow` gives
+  all three Run values no longer on the volume, each from the copy that
+  held it and marked as not on the volume now: the machine's first and
+  second values and the user's deleted one. Before the correction it
+  gave two, the first being in a log the survey passed over.
+- **Files asked for.** A folder named in a profile with
+  `"shadow_copies": true` was looked for in both copies: the deleted file
+  from the first copy and the two older states of the changed one were
+  kept, and the file as it is now was collected as usual.
+
 ### Codex: archived and compressed sessions (2026-12-29)
 
 `codex_events` and `codex_sessions` read the sessions a person archived

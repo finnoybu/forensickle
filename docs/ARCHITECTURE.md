@@ -422,12 +422,15 @@ is made from a package and not during a collection.
   passed over.
 
 How a hive in a copy is told from the hive on the volume matters here.
-Windows writes to a registry hive without changing the file's modified
-time, so the survey compares a hive by its own first block as well: the
-sequence numbers, the time of last write and the checksum. The first
-version of the survey compared size and time alone and took every older
-`SYSTEM`, `SAM` and `NTUSER.DAT` for the file as it is now; that was found
-by running this command on a real package and is corrected.
+Windows writes to a registry hive and its logs without changing the
+files' modified time, so the survey compares those by their contents, by
+SHA-256. The first version compared size and time alone and took every
+older `SYSTEM`, `SAM` and `NTUSER.DAT` for the file as it is now; the
+second compared a hive's first block as well (its sequence numbers, time
+of last write and checksum), which still took two copies of `SOFTWARE`
+and of its log with different contents for the file now, since that
+block need not change when the rest does. Both were found by running
+this command on real copies and are corrected.
 
 ## One timeline from a package
 

@@ -45,14 +45,15 @@
 //! without its size or time changing would be passed over; Windows writes
 //! the time whenever it writes the file.
 //!
-//! A registry hive is the exception: Windows writes to a hive without
-//! changing the file's modified time, which can stand for months while
-//! the hive changes daily. A hive says of itself how often it has been
-//! written and when, in its first block, so for a hive that is compared
-//! as well: the two sequence numbers, the time of last write and the
-//! block's checksum. A hive on the volume is in use, and its first block
-//! is read from the volume itself. Where that cannot be read, the hive in
-//! the copy is kept, since nothing says it is the same.
+//! A registry hive and its logs are the exception: Windows writes to
+//! them without changing their modified time, which can stand for months
+//! while the hive changes daily, and the first block of a hive or a log
+//! need not change when the rest of it does (seen on Windows Server 2022:
+//! two copies of `SOFTWARE` with the same first block and different
+//! contents). So each is compared by its contents as well, by SHA-256.
+//! A hive on the volume is in use, and is read from the volume itself.
+//! Where that cannot be read, the hive in the copy is kept, since nothing
+//! says it is the same.
 //!
 //! A kept file is named in the package and the manifest by its path in
 //! the copy, device and all, so it cannot be taken for the file on the
@@ -85,7 +86,6 @@
 //! Needs administrator rights, as reading a copy does.
 
 use std::collections::HashMap;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -210,29 +210,15 @@ fn from_top(pattern: &str) -> Option<(Option<String>, String)> {
     })
 }
 
-/// What a registry hive says of its own state, from its first block: its
-/// two sequence numbers, when it was last written, and the block's
-/// checksum. `None` for a file that is not a hive or cannot be read.
-fn hive_mark(mut from: impl Read) -> Option<Vec<u8>> {
-    let mut block = Vec::with_capacity(512);
-    from.by_ref().take(512).read_to_end(&mut block).ok()?;
-    if !block.starts_with(b"regf") {
-        return None;
-    }
-    let mut mark = block[4..block.len().min(20)].to_vec();
-    if block.len() == 512 {
-        mark.extend_from_slice(&block[508..]);
-    }
-    Some(mark)
-}
-
-/// The mark of the hive at `path`. One in use cannot be opened, and is
-/// read from its volume.
+/// The SHA-256 of a registry hive or log, read whole. One in use cannot
+/// be opened, and is read from its volume. `None` where it cannot be
+/// read.
 fn hive_mark_of(path: &Path) -> Option<Vec<u8>> {
-    match std::fs::File::open(path) {
-        Ok(file) => hive_mark(file),
-        Err(_) => hive_mark(forensickle_core::rawread::open(path).ok()?),
-    }
+    let hashed = match std::fs::File::open(path) {
+        Ok(file) => forensickle_core::hash::hash_reader(file),
+        Err(_) => forensickle_core::hash::hash_reader(forensickle_core::rawread::open(path).ok()?),
+    };
+    hashed.ok().map(|(sha256, _)| sha256.into_bytes())
 }
 
 /// One shadow copy to look in.
@@ -510,7 +496,7 @@ fn survey_for(copies: &[Copy], asked: &[(String, Vec<String>)]) -> Vec<Value> {
                     entry.insert("live_size".into(), json!(live_size));
                     entry.insert("live_modified".into(), json!(live_modified));
                 }
-                // A hive is told apart by what it says of itself as well.
+                // A hive or its log is told apart by its contents as well.
                 let mark = (group == "registry")
                     .then(|| hive_mark_of(&in_copy))
                     .flatten();
@@ -639,6 +625,45 @@ mod tests {
                 (2, "SAM", "same as the file now", false),
                 (1, "SYSTEM", "same as in a later copy", false),
                 (1, "SAM", "same as the file now", false),
+            ]
+        );
+        for root in [live, older, newer] {
+            let _ = std::fs::remove_dir_all(root);
+        }
+    }
+
+    // Written by paths with backslashes: Windows only, as above.
+    #[cfg(windows)]
+    #[test]
+    fn a_hive_log_written_to_is_kept_though_its_first_block_is_the_same() {
+        let (live, older, newer) = (volume("log-live"), volume("log-older"), volume("log-newer"));
+        let log = r"Windows\System32\config\SOFTWARE.LOG2";
+        // The same first block in all three, the same size and time, and
+        // the entries after it written twice since the older copy.
+        let with = |entries: u8| {
+            let mut file = hive(5);
+            file.extend_from_slice(&[entries; 512]);
+            file
+        };
+        put(&live, log, &with(3), 0);
+        put(&newer, log, &with(2), 0);
+        put(&older, log, &with(1), 0);
+        let copies = [copy(&older, &live, 1), copy(&newer, &live, 2)];
+        let entries = survey(&copies);
+        let states: Vec<(u64, &str)> = entries
+            .iter()
+            .map(|e| {
+                (
+                    e["copy_number"].as_u64().unwrap(),
+                    e["state"].as_str().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            states,
+            [
+                (2, "differs from the file now"),
+                (1, "differs from the file now")
             ]
         );
         for root in [live, older, newer] {
