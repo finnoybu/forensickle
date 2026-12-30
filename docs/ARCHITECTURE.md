@@ -1046,6 +1046,36 @@ commits share a number and differ in the time and the mark. A build made
 without git, or from a download or a clone without its history, has no
 number and says the commit is not known.
 
+### Where release builds are made
+
+A build to hand to someone else is made from the tagged commit, on a
+machine of the kind it is for. None is cross-compiled: a build made on
+another kind of machine is one no test has run.
+
+- **Linux.** On GitHub, one machine for each processor, x86_64 and
+  ARM64, by `agent/linux/build.sh`. The workflow in
+  `.github/workflows/tests.yml` already makes both this way for every
+  change and runs the tests on both. The standard build has SQLite and
+  Zstandard inside it, compiled with musl's C compiler, which is one more
+  reason to build where it will run: building for the other processor
+  would need a second C toolchain kept in step. A Linux build is not
+  signed. Its SHA-256, which the script prints, goes with it.
+- **macOS.** On a Mac that holds the signing key, by
+  `agent/macos/bundle.sh --universal --notarize`, which makes one
+  application for Apple silicon and Intel, signs it with the Developer
+  ID in the keychain and has Apple notarize it. Apple's
+  tools build both halves on either kind of Mac. The key stays on that
+  Mac and is not given to GitHub, which only runs the tests.
+- **Windows.** On GitHub's Windows machine, for x64. That build also
+  runs on Windows for ARM, where Windows translates it. The agent builds
+  for ARM64 as well and passes its tests there, and that is not a
+  release build for now. Signing waits on a certificate, and where the
+  certificate has to be kept will decide which machine signs.
+
+Nothing is published yet: Forensickle is given out as source, and the
+builds above are made to check that they can be. Ready-made builds wait
+on licensing and signing being settled.
+
 Tenant server:
 
 ```
