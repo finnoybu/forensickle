@@ -46,7 +46,11 @@ function run(command, args, shell = false) {
 const [command, first] = python();
 run(command, [...first, join(site, 'scripts', 'build_data.py')]);
 if (!asked.has('--data-only')) {
-  // npm is a script itself on Windows, so it is run through the shell.
-  run('npm', ['run', 'build', '-w', 'www'], windows);
-  run('npm', ['run', 'build', '-w', 'docs'], windows);
+  // npm is a script itself on Windows, so it is run through the shell
+  // there, as one line: Node warns when a shell is given the parts of a
+  // command to join for itself.
+  for (const which of ['www', 'docs']) {
+    if (windows) run(`npm run build -w ${which}`, [], true);
+    else run('npm', ['run', 'build', '-w', which]);
+  }
 }
