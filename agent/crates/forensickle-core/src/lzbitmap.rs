@@ -39,6 +39,14 @@
 //! the place of a choice it means the choice before, three times and
 //! as many more. The last eight bytes or fewer of a chunk never take a
 //! count.
+//!
+//! Two more things are so of what the system writes, and its own
+//! decoder refuses what is otherwise: the half bytes of a chunk end on
+//! a fourth byte, with half bytes that choose nothing after the last
+//! that does, and a chunk is never longer than its bytes kept as they
+//! are would be. The decoder here does not ask either of what it
+//! reads. In the unified log a chunk holds at most 16,384 bytes, and a
+//! set of chunks 65,536.
 
 /// What was compressed, or `None` where it could not be decoded: the
 /// data is damaged, is longer than `most` once decoded, or is of a
@@ -398,6 +406,201 @@ mod tests {
         packed[3] = 10;
         assert_eq!(decode(&packed, 64), None);
     }
+
+    /// Packs `plain` as the unified log's kind, 12, for the tests: the
+    /// system's own encoder writes only kind 9, and what the logging
+    /// service writes holds whatever the machine logged. Each chunk holds
+    /// at most 16,384 bytes. Eight bytes at a time, a byte the period
+    /// gives is copied and any other is new; where the eight are found
+    /// whole further back, a new period is read first. It is made the
+    /// way the system's decoder will have it, which is stricter than the
+    /// decoder here: on a Mac the tests give what this makes to both.
+    fn pack_twelve(plain: &[u8]) -> Vec<u8> {
+        // The thirteen bitmaps kept in every chunk made here: the half
+        // byte 3 chooses "all copied", 4 "all new", and 15, which is a
+        // bitmap in this kind and not a count, "the first four new".
+        let mut kept = [0u8; 17];
+        let mut keep = |index: usize, bitmap: u8| {
+            for place in 0..8 {
+                if bitmap >> place & 1 == 1 {
+                    let bit = index * 10 + place;
+                    kept[bit / 8] |= 1 << (bit % 8);
+                }
+            }
+        };
+        keep(1, 0xff);
+        keep(12, 0x0f);
+        let mut packed = b"ZBM\x0c".to_vec();
+        for piece in plain.chunks(0x4000) {
+            let (mut new, mut periods, mut bitmaps, mut halves) = (vec![], vec![], vec![], vec![]);
+            let mut period = 8usize;
+            for (group, eight) in piece.chunks(8).enumerate() {
+                let at = group * 8;
+                // Where these eight bytes were last seen whole, if they were.
+                let seen = (eight.len() == 8)
+                    .then(|| {
+                        (1..=at.min(0xffff)).find(|back| piece[at - back..at - back + 8] == *eight)
+                    })
+                    .flatten();
+                let mut read = 0u8;
+                if let Some(back) = seen.filter(|back| *back != period) {
+                    period = back;
+                    read = if back < 256 { 1 } else { 2 };
+                    periods.extend_from_slice(&(back as u16).to_le_bytes()[..usize::from(read)]);
+                }
+                let mut bitmap = 0u8;
+                for (place, byte) in eight.iter().enumerate() {
+                    let copied = at + place >= period && piece[at + place - period] == *byte;
+                    if !copied {
+                        bitmap |= 1 << place;
+                        new.push(*byte);
+                    }
+                }
+                match (read, bitmap) {
+                    (0, 0x00) => halves.push(3),
+                    (0, 0xff) => halves.push(4),
+                    (0, 0x0f) => halves.push(15),
+                    _ => {
+                        halves.push(read);
+                        bitmaps.push(bitmap);
+                    }
+                }
+            }
+            // The system's encoder ends the half bytes on a fourth byte,
+            // and its decoder reads them four bytes at a time.
+            while halves.len() % 8 != 0 {
+                halves.push(0);
+            }
+            let first = 15 + new.len();
+            let second = first + periods.len();
+            let third = second + bitmaps.len();
+            let length = third + halves.len() / 2 + kept.len();
+            // What would be no shorter packed is kept as it is, as the
+            // system's encoder keeps it: its decoder takes a chunk six
+            // bytes longer than what it holds for one kept so, and
+            // refuses a longer one.
+            if length >= piece.len() + 6 {
+                packed.extend_from_slice(&plain_chunk(piece));
+                continue;
+            }
+            packed.extend_from_slice(&(length as u32).to_le_bytes()[..3]);
+            packed.extend_from_slice(&(piece.len() as u32).to_le_bytes()[..3]);
+            for place in [first, second, third] {
+                packed.extend_from_slice(&(place as u32).to_le_bytes()[..3]);
+            }
+            packed.extend_from_slice(&new);
+            packed.extend_from_slice(&periods);
+            packed.extend_from_slice(&bitmaps);
+            packed.extend(halves.chunks(2).map(|pair| pair[0] | pair[1] << 4));
+            packed.extend_from_slice(&kept);
+        }
+        packed.extend_from_slice(&END);
+        packed
+    }
+
+    /// Made-up text of the kind a log holds, and bytes that are not text.
+    fn made_up(lines: usize) -> Vec<u8> {
+        let programs = ["notesd", "labsync", "example-helper", "kernel"];
+        let said = [
+            "opened /Users/ada/Documents/notes.txt",
+            "connection to 192.0.2.10:443 closed",
+            "session 7 began for ada",
+            "wrote 4096 bytes",
+        ];
+        let mut out = vec![];
+        for line in 0..lines {
+            let program = programs[line % programs.len()];
+            let message = said[(line / 3) % said.len()];
+            out.extend_from_slice(
+                format!(
+                    "2024-03-01 09:{:02}:{:02} {program}[{}]: {message}\n",
+                    line / 60 % 60,
+                    line % 60,
+                    400 + line % 9
+                )
+                .as_bytes(),
+            );
+            out.extend_from_slice(&(line as u32).wrapping_mul(2_654_435_761).to_le_bytes());
+        }
+        out
+    }
+
+    #[test]
+    fn the_unified_logs_kind_is_decoded_from_what_a_log_would_hold() {
+        // Shorter than a group of eight, an odd end, one chunk filled
+        // exactly, and several chunks.
+        for lines in [0usize, 1, 2, 9, 40, 300, 1500] {
+            for cut in [0usize, 1, 5] {
+                let whole = made_up(lines);
+                let plain = &whole[..whole.len().saturating_sub(cut)];
+                let packed = pack_twelve(plain);
+                assert_eq!(&packed[..4], b"ZBM\x0c");
+                assert_eq!(
+                    decode(&packed, plain.len()).as_deref(),
+                    Some(plain),
+                    "{lines} lines less {cut}"
+                );
+                if !plain.is_empty() {
+                    assert_eq!(decode(&packed, plain.len() - 1), None);
+                    assert_eq!(decode(&packed[..packed.len() - 8], plain.len()), None);
+                }
+                // On a Mac the system's decoder is asked too: what the
+                // tests pack is this kind as Apple reads it, not only
+                // as this decoder does.
+                #[cfg(target_os = "macos")]
+                if !plain.is_empty() {
+                    assert_eq!(
+                        imp::decode(&packed, plain.len()).as_deref(),
+                        Some(plain),
+                        "the system, {lines} lines less {cut}"
+                    );
+                }
+            }
+        }
+        let filled = vec![b'a'; 0x4000];
+        assert_eq!(decode(&pack_twelve(&filled), 0x4000), Some(filled.clone()));
+        // Text packs smaller, and by the copies: the encoder is not
+        // just storing its bytes.
+        let text = made_up(1500);
+        assert!(pack_twelve(&text).len() < text.len() / 2);
+    }
+
+    /// One packed block kept as bytes, so that a change that breaks the
+    /// encoder above and the decoder alike is still seen. The system's
+    /// decoder gave the same text from these bytes when they were made.
+    #[test]
+    fn a_block_kept_as_bytes_still_decodes() {
+        let plain = made_up(3);
+        let packed = pack_twelve(&plain);
+        assert_eq!(
+            hex(&packed),
+            KEPT_BLOCK,
+            "the encoder no longer makes the kept block"
+        );
+        assert_eq!(decode(&unhex(KEPT_BLOCK), plain.len()), Some(plain.clone()));
+        #[cfg(target_os = "macos")]
+        assert_eq!(imp::decode(&unhex(KEPT_BLOCK), plain.len()), Some(plain));
+    }
+
+    fn hex(bytes: &[u8]) -> String {
+        bytes.iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    fn unhex(text: &str) -> Vec<u8> {
+        (0..text.len() / 2)
+            .map(|at| u8::from_str_radix(&text[at * 2..at * 2 + 2], 16).unwrap())
+            .collect()
+    }
+
+    const KEPT_BLOCK: &str = concat!(
+        "5a424d0cbb0000ea00008b00008e00009a0000323032342d30332d3031203039",
+        "3a30303a3030206e6f746573645b3430305d3a206f70656e6564202f55737273",
+        "2f6164612f446f63756d656e74732f6e6f74732e7478740a0000000032303234",
+        "2d316c616273796e635b34315d3a206f7065b179379e326578616d706c652d68",
+        "656c7065725b3430325d3a62f36e3c4b4c53f7fe00a0fe0078fa7f00c0034444",
+        "044440010431333003043133000000fc030000000000000000000000000f0006",
+        "0000000000",
+    );
 
     #[test]
     #[cfg(target_os = "macos")]
