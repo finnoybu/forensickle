@@ -3,6 +3,10 @@
 
     python3 site/scripts/build_data.py --agent agent/target/release/forensickle-agent
 
+It is usually run through npm, which finds Python by whichever name the
+machine has for it: `npm run data`, in the `site` folder. Without
+`--agent` it uses the release build in `agent/target/release`.
+
 The knowledge base is generated, so that it cannot say something the
 agent does not do. This asks the agent itself what it has (its artifacts,
 the columns each reports, what each profile collects), joins that with
@@ -152,7 +156,9 @@ def versions_seen() -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--agent", type=Path, default=ROOT / "agent" / "target" / "release" / "forensickle-agent")
+    # The program has `.exe` after its name on Windows and nothing elsewhere.
+    built = "forensickle-agent.exe" if sys.platform == "win32" else "forensickle-agent"
+    parser.add_argument("--agent", type=Path, default=ROOT / "agent" / "target" / "release" / built)
     parser.add_argument("--out", type=Path, default=ROOT / "site" / "data" / "artifacts.json")
     args = parser.parse_args()
     if not args.agent.is_file():

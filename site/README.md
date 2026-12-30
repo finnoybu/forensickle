@@ -54,8 +54,13 @@ the policy to see them, and the pages ask search engines to stay away.
 The two are built to link to each other there.
 
 `npm run publish` is what makes the sites public, at each project's
-own address and any domain attached to it. Nothing has been published
-that way yet.
+own address and any domain attached to it.
+
+All three run the same on Windows, macOS and Linux: `scripts/build.mjs`
+finds Python by whichever name the machine has for it, and the agent's
+release build with or without `.exe`. They need Python 3, Node and the
+agent built (`cargo build --release` in `agent`), of the same version
+as the workspace.
 
 `PUBLIC_WWW_URL` and `PUBLIC_DOCS_URL` say where the two sites are, for
 the links between them, and `PUBLIC_NOINDEX` adds the request to search
