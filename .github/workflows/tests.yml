@@ -46,7 +46,8 @@ jobs:
         include:
           - { system: Windows, runs-on: windows-latest }
           - { system: macOS, runs-on: macos-latest }
-          - { system: Linux, runs-on: ubuntu-latest }
+          - { system: "Linux, x86_64", runs-on: ubuntu-latest }
+          - { system: "Linux, ARM64", runs-on: ubuntu-24.04-arm }
     defaults:
       run:
         working-directory: agent
@@ -67,6 +68,21 @@ jobs:
           key: agent-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('agent/Cargo.lock') }}
           restore-keys: agent-${{ runner.os }}-${{ runner.arch }}-
 
+      # Some tests on Windows read the volume itself, or ask what only an
+      # administrator is told, and skip themselves without the rights to.
+      # A test that skips itself passes, so a run without the rights looks
+      # like a run with them. This one is made sure to have them.
+      - name: The Windows tests have administrator rights
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+          if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            Write-Output "::error::The tests are not running with administrator rights, so those that need them would skip themselves."
+            exit 1
+          }
+          Write-Output "Administrator rights: yes."
+
       # `--locked`: with exactly the versions Cargo.lock names, as a
       # release is built.
       - name: Build the tests
@@ -74,6 +90,46 @@ jobs:
 
       - name: Run the tests
         run: cargo test --locked
+
+  # The standard Linux agent: one file with its C library inside it, built
+  # the way agent/linux/build.sh builds a release, on each kind of
+  # processor it is for. The script itself checks that the file is
+  # self-contained and that it starts.
+  linux-standard:
+    name: Standard Linux build (${{ matrix.kind }})
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: x86_64, runs-on: ubuntu-latest }
+          - { kind: aarch64, runs-on: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust, the stable release, and musl
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          rustup target add ${{ matrix.kind }}-unknown-linux-musl
+          sudo apt-get update
+          sudo apt-get install --yes musl-tools
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            agent/target
+          key: standard-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('agent/Cargo.lock') }}
+          restore-keys: standard-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Build it
+        run: agent/linux/build.sh
+
+      - name: What was built
+        run: file agent/target/release/forensickle-linux-${{ matrix.kind }}
 
   parity:
     name: Parity checkers
