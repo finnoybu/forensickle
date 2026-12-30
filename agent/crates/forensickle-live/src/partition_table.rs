@@ -151,6 +151,7 @@ fn gpt_type_name(id: &str) -> Option<&'static str> {
         "e6d6d379-f507-44c2-a23c-238f2a3df928" => "Linux LVM",
         "a19d880f-05fc-4d3b-a006-743f0f84911e" => "Linux RAID",
         "4f68bce3-e8cd-4db1-96e7-fbcaf984b709" => "Linux root (x86-64)",
+        "b921b045-1df0-41c3-af44-4c6f280d3fae" => "Linux root (ARM64)",
         "bc13c2ff-59e6-4262-a352-b275fd6f7172" => "Linux extended boot",
         "48465300-0000-11aa-aa11-00306543ecac" => "Apple HFS+",
         "7c3457ef-0000-11aa-aa11-00306543ecac" => "Apple APFS",
