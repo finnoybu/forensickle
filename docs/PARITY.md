@@ -2820,6 +2820,105 @@ on the same machine:
   with a view of their own (`ProtectSystem=` and the like), whose
   programs are the machine's files all the same.
 
+### Linux on ARM64: Ubuntu 26.04 beside the same release on x86_64 (2026-12-30)
+
+Every Linux run above was on x86_64. This one sets an ARM64 system
+beside an x86_64 one of the same release: Ubuntu 26.04.1 desktop in a
+virtual machine on each (kernel 7.0 on both, the ARM64 one on Apple
+silicon). The same commit was built on each with `agent/linux/build.sh`,
+on its own processor: `forensickle-linux-aarch64` and
+`forensickle-linux-x86_64`, build 511.
+
+The x86_64 machine is the lab of the run of 2026-12-27 above. The ARM64
+machine was set up by the same scripts, with made-up values throughout.
+What could not be set up there: Chrome, Edge, Opera and Dropbox have no
+build for Linux on ARM64. VS Code came from its maker's ARM64 package,
+since its snap has none.
+
+One `full` collection as root on each:
+
+- The same 191 artifacts on both. None failed on either, and neither
+  package's manifest has a message against any artifact.
+- 136 artifacts found sources on both. Nine found sources on x86_64 and
+  none on ARM64: the six of a command-line tool that is not part of the
+  lab's scripts, `dropbox_metadata`, `browser_indexeddb` (no page the
+  browser was shown there made such a store) and
+  `grok_build_transcripts`. One found sources on ARM64 only,
+  `gnome_session_activity`. 45 found none on either.
+- 1,476,195 entries on ARM64 and 1,411,961 on x86_64. Six on ARM64 say
+  they could not be read, and they are the same six on x86_64: kernel
+  settings the kernel refuses to give. x86_64 has three more, values in
+  the IndexedDB store ARM64 does not have.
+
+What reads the kernel and what depends on the processor, on the ARM64
+machine before the lab was set up on it, beside the system's own
+commands. Records were matched by key.
+
+- `process_list`: 257 processes seen by both, the same parent and user
+  in every one (`ps`). The rest started or ended between the two.
+- `kernel_modules`: 51 loaded, the same names, sizes and addresses as
+  `/proc/modules`.
+- `mount_info`: 42 mounts, the same numbers and mount points as
+  `/proc/1/mountinfo`.
+- `bpf_programs`: 25 programs, the same numbers, names and tags as
+  `bpftool prog show`.
+- `uefi_boot_entries`: the 4 entries `efibootmgr` gives, and the same
+  one as the entry the machine started from. `secure_boot`: 6
+  certificates in `db`, 2 in `KEK` and 1 in `PK`, as `mokutil` counts
+  them.
+- `network_interfaces`: both interfaces with the same hardware
+  addresses, and the same 4 addresses (`ip addr`). `arp_cache`: both of
+  the neighbours `ip neigh` gives, and 10 more that the kernel holds
+  for IPv6 and multicast, as on x86_64.
+- `network_connections`: all 12 listening sockets `ss` gives, and one
+  more that is not a listener, the DHCP client's connected socket.
+  `unix_sockets`: 564 of 569 by inode, the rest opened or closed
+  between the two.
+- `connection_tracking`: nothing while the kernel tracked nothing. With
+  a firewall table that makes it track, 7 connections, one of them a
+  ping just sent, with its addresses, its one packet each way and its
+  84 bytes.
+- `process_modules`: the same set of mapped files as
+  `/proc/<pid>/maps` in each of the 88 processes still running.
+- `installed_packages`: 1,550 packages, name, version and architecture
+  the same as `dpkg-query`. `local_accounts`: the 49 names in
+  `/etc/passwd`.
+- `systemd_journal`: 7,704 entries, which is what `journalctl` gives up
+  to the moment the collection started (7,707 up to its end).
+
+One fault was found, and it is the kind this run was for:
+
+- **Sign-in records.** `wtmp`, `btmp`, `utmp` and `lastlog` are the C
+  library's own structures written to disk, and they are not the same
+  on both processors. A record of the first three is 384 bytes on
+  x86_64 and 400 on ARM64, where the session and the time are 64-bit
+  numbers and what follows them is further on; a `lastlog` record is
+  292 bytes and 296. `login_records` read every file as x86_64's, so
+  one written on ARM64 came out as records that started in the wrong
+  places. It now reads each file in the layout that makes sense of more
+  of its records. Ubuntu 26.04 no longer writes these files, so the
+  collection did not show it. It was checked with records the C library
+  itself wrote on each machine, the same made-up sign-ins on both
+  (1,600 and 296,296 bytes on ARM64, 1,536 and 292,292 on x86_64): the
+  entries are the same.
+
+No other reader was found that takes a structure of the C library's
+from disk. The rest read formats laid out the same on every processor,
+or ask the kernel, which the comparisons above cover.
+
+The desktop build (`agent/linux/desktop.sh`) on the same ARM64
+machine: started from the desktop, it asked for root through the
+desktop's own dialog, opened its window, ran a `triage` collection (45
+artifacts, none failed) and opened the report in the browser as the
+account signed in, not as root. Started from a remote session it opens
+without root rights and says so, since the desktop's dialog cannot be
+shown there.
+
+Not done: no other tool was run beside the agent on ARM64. No other
+distribution was tried on ARM64, and none that still writes `wtmp`, so
+the sign-in records were read from files made for the test and not
+from a system's own. The machine was a virtual one.
+
 ### What Linux had that macOS did not (2026-12-27)
 
 Artifacts added for Linux whose programs run on a Mac too. On an Intel

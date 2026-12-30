@@ -61,6 +61,7 @@ The standard Linux build is one file with everything it needs inside it. Build i
    sudo apt install musl-tools
    rustup target add x86_64-unknown-linux-musl
    ```
+   That is for a machine with an Intel or AMD processor (x86_64). On one with an ARM processor (ARM64), write `aarch64` wherever these steps say `x86_64`: the build names its file for the processor it was built on, and a file built for one does not run on the other.
 2. **Build it.** From the folder you got:
    ```
    agent/linux/build.sh
@@ -77,7 +78,7 @@ The standard Linux build is one file with everything it needs inside it. Build i
    ```
    A large package is shown by the program itself instead, to a browser on the same machine. To read one from a machine with no browser, copy the package to one that has.
 
-It has been run on Debian 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6. It is for the command line and has no window.
+It builds and runs on x86_64 and on ARM64. On x86_64 it has been run on Debian 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6, and on ARM64 on Ubuntu 26.04, beside the same release on x86_64 (see `docs/PARITY.md`). It is for the command line and has no window.
 
 **With a window.** On a Linux desktop Forensickle has the same window as on Windows and on a Mac: tick what to collect, press the button, read the report. That is a second build, since a self-contained file cannot load what a desktop draws with:
 
@@ -85,7 +86,7 @@ It has been run on Debian 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10, C
 agent/linux/desktop.sh
 ```
 
-This writes one file, `agent/target/release/forensickle-desktop-x86_64`. Like the other builds it is not installed: copy it to the machine, or to media you bring to it, and start it from where it is, from the file manager or a terminal. It asks for your password through the desktop's own dialog, since collecting needs root rights; refuse and the window still opens, to read a package collected elsewhere. A collection is written beside the program unless you choose another folder. It needs a C library at least as new as that of the machine that built it, so build it on the oldest system it has to run on, and a desktop on Wayland or X11 with `pkexec`, which the common ones have. It has been run on Ubuntu 26.04 with GNOME on Wayland.
+This writes one file, `agent/target/release/forensickle-desktop-x86_64` (`-aarch64` on ARM64). Like the other builds it is not installed: copy it to the machine, or to media you bring to it, and start it from where it is, from the file manager or a terminal. It asks for your password through the desktop's own dialog, since collecting needs root rights; refuse and the window still opens, to read a package collected elsewhere. A collection is written beside the program unless you choose another folder. It needs a C library at least as new as that of the machine that built it, so build it on the oldest system it has to run on, and a desktop on Wayland or X11 with `pkexec`, which the common ones have. It has been run on Ubuntu 26.04 with GNOME on Wayland.
 
 Two things to know:
 

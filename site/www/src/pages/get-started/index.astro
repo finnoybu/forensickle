@@ -64,7 +64,8 @@ This writes <code>agent/target/release/Forensickle.app</code>. Add <code>--unive
 <li><strong>Install Rust,</strong> the language Forensickle is written in. In a terminal, paste the command shown at <a href="https://rustup.rs/">rustup.rs</a> and accept the defaults, then close the terminal and open it again.</li>
 <li><strong>Add what a self-contained build needs.</strong> On Debian or Ubuntu:
 <pre>sudo apt install build-essential musl-tools unzip
-rustup target add x86_64-unknown-linux-musl</pre></li>
+rustup target add x86_64-unknown-linux-musl</pre>
+That is for a machine with an Intel or AMD processor. On one with an ARM processor, write <code>aarch64</code> wherever these steps say <code>x86_64</code>.</li>
 <li><strong>Go to the Forensickle folder.</strong> If you downloaded the zip, unpack it first with <code>unzip</code>. Then, for example:
 <pre>cd ~/Downloads/forensickle-main</pre></li>
 <li><strong>Build it.</strong> In that folder:
@@ -75,7 +76,7 @@ This writes <code>agent/target/release/forensickle-linux-x86_64</code> and says 
 <li><strong>Read the report.</strong> For a small package this writes one HTML file beside the package, to open in any browser. For a larger one it prints an address to open in a browser on the same machine, and keeps running until you press Ctrl+C:
 <pre>sudo ./forensickle-linux-x86_64 view &lt;package&gt;</pre></li>
 </ol>
-<p class="soft">It has been run on Debian 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6.</p>
+<p class="soft">It builds and runs on Intel and AMD processors and on ARM. It has been run on Debian 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6, and on Ubuntu 26.04 on ARM.</p>
 </section>
 
 <section class="stack h-green" id="profiles">
