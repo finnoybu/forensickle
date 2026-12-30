@@ -522,7 +522,7 @@ let selected = null;     // the row object shown in the detail panel
 let popupCol = null;
 
 const TIME_NAME = /(^|_)(time|used|date|write|created|modified|accessed|changed|terminated|timestamp|started|finished|run|runs|installed|connected|removed|mounted)$/;
-const timeLists = new Set();   // columns holding lists of times
+let timeLists = new Set();     // the columns of the table shown that hold lists of times
 const listItem = (x, col) => (x !== null && typeof x === 'object') ? JSON.stringify(x)
   : (typeof x === 'number' && timeLists.has(col)) ? fmtTime(x) : String(x);
 const cellText = (v, type, col) => {
@@ -532,7 +532,9 @@ const cellText = (v, type, col) => {
   if (typeof v === 'object') return JSON.stringify(v);
   return String(v);
 };
-function detectTypes(data, cols) {
+/* What each column holds, from the rows given. The columns that hold
+   lists of times are put in `lists`. */
+function detectTypes(data, cols, lists) {
   const out = {};
   cols.forEach(col => {
     let bool = 0, num = 0, str = 0, timeLike = 0, listed = 0, listedTimes = 0;
@@ -544,7 +546,7 @@ function detectTypes(data, cols) {
       else if (typeof v === 'number') { num++; if (v > 1e11 && v < 1e13) timeLike++; }
       else str++;
     }
-    if (TIME_NAME.test(col) && listed && listedTimes === listed) timeLists.add(col); else timeLists.delete(col);
+    if (TIME_NAME.test(col) && listed && listedTimes === listed) lists.add(col);
     if (!bool && !num && !str) out[col] = 'string';
     else if (bool && !num && !str) out[col] = 'boolean';
     else if (num && !str && !bool) out[col] = (TIME_NAME.test(col) && timeLike === num) ? 'time' : 'number';
@@ -690,7 +692,10 @@ function showTab(which) {
     columns = ['original_path', 'size', 'sha256', 'modified', 'created', 'accessed', 'changed', 'user_sid', 'read_from_volume', 'read_method', 'starts_at', 'link_target', 'kind', 'preserved', 'package_path']
       .filter(c => rows.some(r => r[c] !== null && r[c] !== undefined));
   }
-  types = remote ? remote.kinds : scan ? (scanTypes[current] || {}) : detectTypes(rows, columns);
+  // Which columns hold lists of times is known as what each holds is:
+  // from the agent, from the package's first entries, or from the rows.
+  timeLists = new Set(remote ? results[current].time_lists || [] : scan ? scanLists[current] || [] : []);
+  types = remote ? remote.kinds : scan ? (scanTypes[current] || {}) : detectTypes(rows, columns, timeLists);
   hidden = new Set(); filters = {}; searchText = ''; $('search').value = '';
   sortCol = null; sortAsc = true; page = 0; selected = null;
   $('detail').classList.remove('on');
@@ -748,7 +753,7 @@ function followIndexing() {
       const open = current === id && $('artifact').classList.contains('on');
       if (said.state === 'ready') {
         delete indexing[id];
-        Object.assign(results[id], { columns: said.columns, types: said.types, entry_count: said.rows });
+        Object.assign(results[id], { columns: said.columns, types: said.types, time_lists: said.time_lists, entry_count: said.rows });
         // Whoever is waiting for it is shown it; whoever is reading its
         // source files is left where they are.
         if (open) { if (tab === 'entries') showArtifact(id); else $('tab-entries').textContent = `Entries (${said.rows.toLocaleString()})`; }
@@ -1102,6 +1107,7 @@ let pkg = null;            // { file, entries: Map of name to where it is }
 let pkgError = null;
 let scan = null;           // set while the rows shown are being read from the package
 const scanTypes = {};      // what each field of a large artifact holds, once read
+const scanLists = {};      // and which of them hold lists of times
 const reading = {}, readFailed = {};
 
 /* Where each file of a zip is, from the table of contents at its end.
@@ -1402,7 +1408,8 @@ async function prepare(id) {
     const lines = new Lines(first), sample = [];
     while (sample.length < 5000 && await lines.more()) lines.held.forEach(b => { if (sample.length < 5000) sample.push(rowOf(b, layout.templates)); });
     lines.cancel();
-    scanTypes[id] = detectTypes(sample, (catalog[id] && catalog[id].fields) || []);
+    scanLists[id] = new Set();
+    scanTypes[id] = detectTypes(sample, (catalog[id] && catalog[id].fields) || [], scanLists[id]);
   })();
   return layout.ready;
 }
@@ -1413,7 +1420,7 @@ function renderScan() {
     $('row-count').textContent = 'Opening...';
     prepare(id).then(() => {
       layouts[id].done = true;
-      if (scan && scan.id === id) { types = scanTypes[id] || {}; renderScan(); }
+      if (scan && scan.id === id) { types = scanTypes[id] || {}; timeLists = new Set(scanLists[id] || []); renderScan(); }
     }).catch(e => { if (scan && scan.id === id) { scan.failed = e.message || String(e); draw({ slice: [], matched: 0, all: 0 }); } });
     return;
   }
@@ -1678,8 +1685,6 @@ async function startExport() {
     if (how.neutralise) query.set('x', '1');
     if (sortCol !== null) { query.set('s', sortCol); query.set('d', sortAsc ? 'asc' : 'desc'); }
     if (Object.keys(filters).length) query.set('f', JSON.stringify(filters));
-    const lists = how.shown.filter(col => timeLists.has(col));
-    if (lists.length) query.set('l', JSON.stringify(lists));
     const address = 'export?' + query;
     if (address.length > 12000) { exportState('This view has too many filters and columns to ask the agent for in one request. Hide some columns or clear some filters.', true); return; }
     const a = document.createElement('a');

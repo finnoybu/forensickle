@@ -56,6 +56,8 @@ struct Table {
     types: Vec<&'static str>,
     /// Fields that hold lists or objects, kept as JSON text.
     nested: Vec<bool>,
+    /// Fields that hold lists of times, which are shown as times.
+    time_lists: Vec<bool>,
     rows: u64,
     /// What each field has held, while the table is being filled.
     seen: Vec<Seen>,
@@ -275,6 +277,18 @@ fn remove_index(database: &Path) -> std::io::Result<()> {
 }
 
 /// What each field of a table holds, as the page is told it.
+/// The fields of a table that hold lists of times, for the page, which
+/// has no rows to work that out from.
+fn time_lists_of(table: &Table) -> Value {
+    table
+        .columns
+        .iter()
+        .zip(&table.time_lists)
+        .filter(|(_, lists)| **lists)
+        .map(|(column, _)| json!(column))
+        .collect()
+}
+
 fn types_of(table: &Table) -> Value {
     Value::Object(
         table
@@ -311,6 +325,7 @@ fn answer_until(
     for (artifact, table) in &tables {
         if let Some(result) = results.get_mut(artifact) {
             result["types"] = types_of(table);
+            result["time_lists"] = time_lists_of(table);
         }
     }
     let total = |large: &Large| large.result["entry_count"].as_u64().unwrap_or(0);
@@ -458,7 +473,8 @@ fn progress(served: &Served) -> Value {
         .map(|(artifact, waiting)| {
             let said = if let Some(table) = tables.get(artifact) {
                 json!({ "state": "ready", "rows": table.rows,
-                        "columns": table.columns, "types": types_of(table) })
+                        "columns": table.columns, "types": types_of(table),
+                        "time_lists": time_lists_of(table) })
             } else if let Some(why) = waiting.failed.get() {
                 json!({ "state": "failed", "why": why })
             } else {
@@ -474,7 +490,7 @@ fn progress(served: &Served) -> Value {
 /// What marks a database as finished, and as made the way this version
 /// makes one. A database without it, or with an earlier mark, is built
 /// again.
-const COMPLETE: &str = "complete, every artifact, large ones apart";
+const COMPLETE: &str = "complete, every artifact, large ones apart, lists of times known";
 
 /// The artifacts a package has results for, by the name of each one's
 /// result in the package.
@@ -717,6 +733,7 @@ fn index_large(
     if table.rows == 0 {
         table.types = table.seen.iter().map(|_| "string").collect();
         table.nested = vec![false; table.columns.len()];
+        table.time_lists = vec![false; table.columns.len()];
     }
     Ok(Some(table))
 }
@@ -782,6 +799,7 @@ fn empty_table(db: &mut Connection, name: &str, columns: Vec<String>) -> Result<
         name: name.to_string(),
         types: Vec::new(),
         nested: Vec::new(),
+        time_lists: Vec::new(),
         seen: vec![Seen::default(); columns.len()],
         columns,
         rows: 0,
@@ -826,6 +844,12 @@ fn more(
         .map(|(column, seen)| seen.kind(column))
         .collect();
     table.nested = table.seen.iter().map(|seen| seen.nested).collect();
+    table.time_lists = table
+        .columns
+        .iter()
+        .zip(&table.seen)
+        .map(|(column, seen)| seen.lists_times(column))
+        .collect();
     Ok(table)
 }
 
@@ -898,7 +922,8 @@ fn already_indexed(
 fn describe(table: &Table) -> Value {
     json!({
         "name": table.name, "columns": table.columns, "types": table.types,
-        "nested": table.nested, "rows": table.rows, "apart": table.apart,
+        "nested": table.nested, "time_lists": table.time_lists,
+        "rows": table.rows, "apart": table.apart,
     })
 }
 
@@ -928,6 +953,11 @@ fn described_table(text: &str) -> Option<Table> {
             .iter()
             .map(|item| item.as_bool().unwrap_or(false))
             .collect(),
+        time_lists: value["time_lists"]
+            .as_array()?
+            .iter()
+            .map(|item| item.as_bool().unwrap_or(false))
+            .collect(),
         rows: value["rows"].as_u64()?,
         seen: Vec::new(),
         apart: value["apart"].as_bool()?,
@@ -942,6 +972,10 @@ struct Seen {
     times: u64,
     others: u64,
     nested: bool,
+    /// The items of the lists it has held, and how many of them were
+    /// times.
+    listed: u64,
+    listed_times: u64,
 }
 
 impl Seen {
@@ -960,8 +994,21 @@ impl Seen {
             Value::Array(_) | Value::Object(_) => {
                 self.others += 1;
                 self.nested = true;
+                for item in value.as_array().into_iter().flatten() {
+                    self.listed += 1;
+                    if item.as_f64().is_some_and(|n| n > 1e11 && n < 1e13) {
+                        self.listed_times += 1;
+                    }
+                }
             }
         }
+    }
+
+    /// Whether the field holds lists of times: its name says it holds
+    /// times, and every item of every list in it could be one. The same
+    /// rule the page uses for the rows it holds itself.
+    fn lists_times(&self, column: &str) -> bool {
+        names_a_time(column) && self.listed > 0 && self.listed_times == self.listed
     }
 
     /// The same rule the page uses for the rows it holds itself.
@@ -1450,6 +1497,15 @@ fn conditions(
     let as_text = |n: usize| {
         if table.types[n] == "time" {
             shown_time(&format!("c{n}"))
+        } else if table.time_lists[n] {
+            // A list of times, as the page shows it: each as a time, with
+            // `, ` between them. Anything in the field that is not a list
+            // is looked at as it is.
+            format!(
+                "(CASE WHEN json_valid(c{n}) AND json_type(c{n}) = 'array' THEN \
+                 (SELECT group_concat({}, ', ') FROM json_each(c{n})) ELSE c{n} END)",
+                shown_time("value")
+            )
         } else {
             format!("c{n}")
         }
@@ -1720,8 +1776,6 @@ struct Export {
     database: PathBuf,
     /// The fields to write, in the order asked for.
     fields: Vec<usize>,
-    /// Which of them hold lists of times.
-    time_lists: Vec<bool>,
     how: How,
     wanted: String,
     order: String,
@@ -1762,14 +1816,9 @@ fn asked_export(served: &Served, asked: &BTreeMap<String, String>) -> Result<Exp
     if fields.is_empty() {
         return Err("no column is shown, so there is nothing to export".to_string());
     }
-    let lists = match asked.get("l") {
-        Some(text) => named_fields(&table, text)?,
-        None => Vec::new(),
-    };
     let (wanted, values) = conditions(&table, asked)?;
     let narrowed = !wanted.is_empty();
     Ok(Export {
-        time_lists: fields.iter().map(|n| lists.contains(n)).collect(),
         order: ordered(&table, asked),
         how: How {
             format,
@@ -1856,7 +1905,7 @@ fn write_export<W: Write>(export: &Export, body: &mut Chunked<W>) -> Result<u64,
                 row.get_ref(at).map_err(failed)?,
                 table.types[n],
                 table.nested[n],
-                export.time_lists[at],
+                table.time_lists[n],
             ));
         }
         crate::export::row(body.held(), &values, export.how);
@@ -1953,6 +2002,11 @@ mod tests {
             name: "a0".into(),
             types: columns.iter().zip(&seen).map(|(c, s)| s.kind(c)).collect(),
             nested: seen.iter().map(|s| s.nested).collect(),
+            time_lists: columns
+                .iter()
+                .zip(&seen)
+                .map(|(c, s)| s.lists_times(c))
+                .collect(),
             columns,
             rows: entries.len() as u64,
             seen: Vec::new(),
@@ -2122,14 +2176,14 @@ mod tests {
         ));
         let _ = std::fs::remove_file(&database);
         let db = Connection::open(&database).unwrap();
-        db.execute_batch("CREATE TABLE a0 (c0, c1, c2, c3);")
+        db.execute_batch("CREATE TABLE a0 (c0, c1, c2, c3, c4);")
             .unwrap();
         let entries = [
-            json!({"command": "=cmd|' /C calc'!A0", "change": -5, "ratio": 0.25, "runs": [1_709_251_200_000i64]}),
-            json!({"command": "-a, \"b\"\r\nc\td", "change": 7, "ratio": -1.5, "runs": [{"at": 1}, "x"]}),
-            json!({"command": "@SUM(1)", "change": null, "ratio": 1e21, "runs": ["-n"]}),
+            json!({"command": "=cmd|' /C calc'!A0", "change": -5, "ratio": 0.25, "runs": [1_709_251_200_000i64], "last_runs": [1_709_251_200_000i64, 1_709_251_200_500i64]}),
+            json!({"command": "-a, \"b\"\r\nc\td", "change": 7, "ratio": -1.5, "runs": [{"at": 1}, "x"], "last_runs": []}),
+            json!({"command": "@SUM(1)", "change": null, "ratio": 1e21, "runs": ["-n"], "last_runs": null}),
         ];
-        let columns: Vec<String> = ["command", "change", "ratio", "runs"]
+        let columns: Vec<String> = ["command", "change", "ratio", "runs", "last_runs"]
             .iter()
             .map(|c| c.to_string())
             .collect();
@@ -2144,7 +2198,7 @@ mod tests {
                 })
                 .collect();
             db.execute(
-                "INSERT INTO a0 VALUES (?, ?, ?, ?)",
+                "INSERT INTO a0 VALUES (?, ?, ?, ?, ?)",
                 params_from_iter(values),
             )
             .unwrap();
@@ -2153,6 +2207,11 @@ mod tests {
             name: "a0".into(),
             types: columns.iter().zip(&seen).map(|(c, s)| s.kind(c)).collect(),
             nested: seen.iter().map(|s| s.nested).collect(),
+            time_lists: columns
+                .iter()
+                .zip(&seen)
+                .map(|(c, s)| s.lists_times(c))
+                .collect(),
             columns,
             rows: entries.len() as u64,
             seen: Vec::new(),
@@ -2167,28 +2226,59 @@ mod tests {
             sources: BTreeMap::new(),
             key: "key".into(),
         };
+        // A list is shown as times only where every item of every list
+        // in the field could be one, and the page is told which those are.
+        {
+            let tables = served.tables.read().unwrap();
+            assert_eq!(time_lists_of(&tables["shell"]), json!(["last_runs"]));
+        }
         // As collected: the file says what the report says.
         assert_eq!(
             file(&served, "a=shell&t=csv"),
-            "command,change,ratio,runs\r\n\
-             =cmd|' /C calc'!A0,-5,0.25,1709251200000\r\n\
-             \"-a, \"\"b\"\"\r\nc\td\",7,-1.5,\"{\"\"at\"\":1}, x\"\r\n\
-             @SUM(1),,1e+21,-n\r\n"
+            "command,change,ratio,runs,last_runs\r\n\
+             =cmd|' /C calc'!A0,-5,0.25,1709251200000,\"2024-03-01 00:00:00.000, 2024-03-01 00:00:00.500\"\r\n\
+             \"-a, \"\"b\"\"\r\nc\td\",7,-1.5,\"{\"\"at\"\":1}, x\",\r\n\
+             @SUM(1),,1e+21,-n,\r\n"
         );
         // Neutralised: text that begins as a formula does has a quote
-        // before it, and a number is still the number it was. A list the
-        // page shows as times is written as times.
+        // before it, and a number is still the number it was.
         assert_eq!(
-            file(&served, "a=shell&t=csv&x=1&l=%5B%22runs%22%5D"),
-            "command,change,ratio,runs\r\n\
-             '=cmd|' /C calc'!A0,-5,0.25,2024-03-01 00:00:00.000\r\n\
-             \"'-a, \"\"b\"\"\r\nc\td\",7,-1.5,\"{\"\"at\"\":1}, x\"\r\n\
-             '@SUM(1),,1e+21,'-n\r\n"
+            file(&served, "a=shell&t=csv&x=1"),
+            "command,change,ratio,runs,last_runs\r\n\
+             '=cmd|' /C calc'!A0,-5,0.25,1709251200000,\"2024-03-01 00:00:00.000, 2024-03-01 00:00:00.500\"\r\n\
+             \"'-a, \"\"b\"\"\r\nc\td\",7,-1.5,\"{\"\"at\"\":1}, x\",\r\n\
+             '@SUM(1),,1e+21,'-n,\r\n"
         );
         assert_eq!(
             file(&served, "a=shell&t=tsv&x=1&c=%5B%22command%22%5D"),
             "command\r\n'=cmd|' /C calc'!A0\r\n'-a, \"b\"\\r\\nc\\td\r\n'@SUM(1)\r\n"
         );
+        // A list of times is searched and filtered by what is shown, as a
+        // time is, and a list that is not of times by what it holds.
+        let commands = |query: &str| -> Vec<String> {
+            rows(&served, &parameters(query)).unwrap()["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|row| row["command"].as_str().unwrap().to_string())
+                .collect()
+        };
+        assert_eq!(commands("a=shell&q=2024-03-01"), ["=cmd|' /C calc'!A0"]);
+        assert_eq!(
+            commands("a=shell&q=00.000%2C+2024-03-01+00:00:00.500"),
+            ["=cmd|' /C calc'!A0"]
+        );
+        assert_eq!(commands("a=shell&q=1709251200000"), ["=cmd|' /C calc'!A0"]);
+        let filtered = format!(
+            "a=shell&f={}",
+            in_address(r#"{"last_runs":{"op":"contains","value":"00.500","type":"string"}}"#)
+        );
+        assert_eq!(commands(&filtered), ["=cmd|' /C calc'!A0"]);
+        let empty = format!(
+            "a=shell&f={}",
+            in_address(r#"{"last_runs":{"op":"empty","type":"string"}}"#)
+        );
+        assert_eq!(commands(&empty).len(), 2);
         let _ = std::fs::remove_file(database);
     }
 
