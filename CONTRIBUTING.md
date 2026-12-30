@@ -43,6 +43,9 @@ values you have made up.
 - **The checks pass.** From `agent/`: `cargo fmt --check`,
   `cargo clippy --all-targets` and `cargo test`. From the repository
   root: `python -m pytest parity`.
+  `cargo test` and the parity tests are also run on GitHub, on Windows,
+  macOS and Linux, for every pull request and every change to `dev`
+  (`.github/workflows/tests.yml`); the Actions page shows the result.
 
 ### Other people's work
 

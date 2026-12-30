@@ -1,0 +1,88 @@
+# The project's tests, run on GitHub's own Windows, macOS and Linux
+# machines whenever the program or what it is built from changes on `dev`
+# or `main`, and for every pull request.
+#
+# It answers one question: does the code build, and do its tests pass, on
+# each system it is written for. Every test uses made-up values, so nothing
+# here reads a real machine's data. It does not stand in for running a
+# collection on a real machine.
+name: Tests
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - "agent/**"
+      - "forensickle/**"
+      - "parity/**"
+      - ".github/workflows/tests.yml"
+  pull_request:
+    paths:
+      - "agent/**"
+      - "forensickle/**"
+      - "parity/**"
+      - ".github/workflows/tests.yml"
+  # And by hand, from the Actions page.
+  workflow_dispatch:
+
+# The jobs read the repository and change nothing.
+permissions:
+  contents: read
+
+# A newer push to the same branch makes an older run pointless.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  agent:
+    name: Agent (${{ matrix.system }})
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 60
+    strategy:
+      # One system failing is no reason to stop hearing from the others.
+      fail-fast: false
+      matrix:
+        include:
+          - { system: Windows, runs-on: windows-latest }
+          - { system: macOS, runs-on: macos-latest }
+          - { system: Linux, runs-on: ubuntu-latest }
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust, the stable release
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+
+      # What was downloaded and built last time, so that a run builds only
+      # what changed.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            agent/target
+          key: agent-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('agent/Cargo.lock') }}
+          restore-keys: agent-${{ runner.os }}-${{ runner.arch }}-
+
+      # `--locked`: with exactly the versions Cargo.lock names, as a
+      # release is built.
+      - name: Build the tests
+        run: cargo test --locked --no-run
+
+      - name: Run the tests
+        run: cargo test --locked
+
+  parity:
+    name: Parity checkers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pytest
+      - run: python -m pytest parity
