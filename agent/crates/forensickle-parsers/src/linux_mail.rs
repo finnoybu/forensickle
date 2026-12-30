@@ -1,4 +1,8 @@
-//! The mail Thunderbird keeps on a Linux machine (`mail_messages`).
+//! The mail Thunderbird keeps (`mail_messages`), which it keeps the same
+//! way on Linux, Windows and macOS. On a Mac the artifact is Apple's Mail
+//! as well, read from its own index (`mac_contacts.rs`); `MacMail` below
+//! gives each of the two its sources.
+//!
 //! Thunderbird stores each folder of each account as one file in mbox
 //! form, in its profile: `ImapMail/<server>/` for an account whose mail
 //! stays on a server (the copies kept to read without a connection),
@@ -50,7 +54,6 @@ use forensickle_core::Platform;
 use serde_json::{json, Value};
 
 use crate::mac_databases::blank;
-use crate::mac_startup::file_name;
 use crate::{ParseError, Parser, SourceFile};
 
 const FIELDS: &[&str] = &[
@@ -87,9 +90,18 @@ const SUMMARY: usize = 300;
 
 pub struct ThunderbirdMail;
 
+/// A file's name, from a path written the way either kind of system
+/// writes one.
+fn file_name(path: &str) -> &str {
+    path.rsplit(['/', '\\']).next().unwrap_or_default()
+}
+
 /// The account's folder and the folder within it, from a file's path:
 /// what follows the profile, without the `.sbd` of folders inside others.
+/// It is written with `/` whichever way the path is written, so that a
+/// folder has one name on every system.
 fn mailbox_of(path: &str) -> Option<String> {
+    let path = &path.replace('\\', "/");
     let at = ["/ImapMail/", "/Mail/"]
         .iter()
         .filter_map(|mark| path.rfind(mark))
@@ -800,7 +812,7 @@ impl Parser for ThunderbirdMail {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux]
+        &[Platform::Linux, Platform::Windows]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -899,6 +911,83 @@ impl Parser for ThunderbirdMail {
             }
         }
         Ok(json!({"folders": folders, "messages": messages, "removed": removed}))
+    }
+}
+
+/// The mail a Mac holds: what Apple's Mail has indexed, and Thunderbird's
+/// folders. One artifact has one parser on a system, so this one gives
+/// each reader the sources that are its own, told apart by where they
+/// are, and gives the entries of both with the same fields. Thunderbird
+/// says more of a message than Mail's index does (`cc`, `replied`,
+/// `forwarded`, `tags`, `attachments`, `offset`); those are empty in an
+/// entry from Mail.
+pub struct MacMail;
+
+/// Whether a source is Apple's Mail's.
+fn apples(path: &str) -> bool {
+    path.contains("/Library/Mail/")
+}
+
+impl Parser for MacMail {
+    fn artifact_id(&self) -> &'static str {
+        "mail_messages"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        FIELDS
+    }
+
+    fn streamed(&self) -> bool {
+        true
+    }
+
+    /// Mail's index is read with the files written beside it, and a
+    /// folder of Thunderbird's with its own index.
+    fn together(&self) -> bool {
+        true
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        self.parse_each(sources, &mut |entry| {
+            entries.push(entry);
+            Ok(())
+        })?;
+        Ok(entries)
+    }
+
+    fn parse_each(
+        &self,
+        sources: &[SourceFile],
+        sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    ) -> Result<Value, ParseError> {
+        let (mail, thunderbird): (Vec<SourceFile>, Vec<SourceFile>) = sources
+            .iter()
+            .cloned()
+            .partition(|source| apples(&source.original_path));
+        let mut indexed = 0u64;
+        if !mail.is_empty() {
+            for mut entry in crate::mac_contacts::MailMessages.parse(&mail)? {
+                if let Some(fields) = entry.as_object_mut() {
+                    for field in FIELDS {
+                        fields.entry(*field).or_insert(Value::Null);
+                    }
+                }
+                indexed += 1;
+                sink(entry)?;
+            }
+        }
+        let read = ThunderbirdMail.parse_each(&thunderbird, sink)?;
+        Ok(json!({
+            "indexed_by_mail": indexed,
+            "thunderbird_folders": read["folders"],
+            "thunderbird_messages": read["messages"],
+            "thunderbird_removed": read["removed"],
+        }))
     }
 }
 
@@ -1001,6 +1090,113 @@ Are you free at noon?\n";
             second["offset"].as_u64().unwrap() + second["size"].as_u64().unwrap(),
             FOLDER.len() as u64
         );
+    }
+
+    #[test]
+    fn a_folder_on_windows_is_read_as_one_on_linux_is() {
+        // The same folder as Windows keeps it: the path written with
+        // backslashes, and each line ended the way Windows ends one.
+        let path = r"C:\Users\ada\AppData\Roaming\Thunderbird\Profiles\x1y2.default\ImapMail\mail.example\INBOX.sbd\Projects";
+        let folder = FOLDER.replace('\n', "\r\n");
+        let mut entries = Vec::new();
+        let summary = ThunderbirdMail
+            .parse_each(
+                &[
+                    SourceFile::from_bytes(path, folder.as_bytes().to_vec()),
+                    SourceFile::from_bytes(format!("{path}.msf"), b"// <!-- <mdb:mork".to_vec()),
+                    SourceFile::from_bytes(
+                        r"C:\Users\ada\AppData\Roaming\Thunderbird\Profiles\x1y2.default\Mail\Local Folders\msgFilterRules.dat",
+                        b"version=\"9\"\r\n".to_vec(),
+                    ),
+                ],
+                &mut |entry| {
+                    entries.push(entry);
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(summary, json!({"folders": 1, "messages": 2, "removed": 1}));
+        crate::assert_declared_fields("mail_messages", ThunderbirdMail.fields(), &entries);
+        let first = &entries[0];
+        assert_eq!(first["source"], path);
+        assert_eq!(first["username"], "ada");
+        assert_eq!(first["mailbox"], "ImapMail/mail.example/INBOX/Projects");
+        assert_eq!(first["message_id"], "abc.123@sender.example");
+        assert_eq!(first["subject"], "Quarterly figures \u{2713} and more");
+        assert_eq!(first["sender_name"], "Ad\u{e9}le Example");
+        assert_eq!(
+            first["recipients"],
+            json!(["ada@mail.example", "grace@mail.example"])
+        );
+        assert_eq!(first["date_sent"], 1_772_615_411_000_i64);
+        assert_eq!(first["date_received"], 1_772_615_412_000_i64);
+        assert_eq!(
+            (&first["read"], &first["flagged"]),
+            (&json!(true), &json!(true))
+        );
+        assert_eq!(first["deleted"], false);
+        assert_eq!(first["tags"], json!(["$label1", "work"]));
+        assert_eq!(
+            first["summary"],
+            "The figures are attached, Ad\u{e9}le. >From here on nothing matters."
+        );
+        assert_eq!(first["attachments"], json!(["figures.csv"]));
+        let second = &entries[1];
+        assert_eq!(second["subject"], "Lunch?");
+        assert_eq!(second["deleted"], true);
+        assert_eq!(second["summary"], "Are you free at noon?");
+        assert_eq!(
+            second["offset"].as_u64().unwrap() + second["size"].as_u64().unwrap(),
+            folder.len() as u64
+        );
+        assert!(ThunderbirdMail.platforms().contains(&Platform::Windows));
+    }
+
+    #[test]
+    fn a_mac_has_the_mail_of_both_programs_with_the_same_fields() {
+        let folder = "/Users/ada/Library/Thunderbird/Profiles/x1y2.default/Mail/Local Folders/Kept";
+        // Mail's index here is not a database, which its reader says in an
+        // entry of its own: enough to see whose sources went to whom.
+        let index = "/Users/ada/Library/Mail/V10/MailData/Envelope Index";
+        let mut entries = Vec::new();
+        let summary = MacMail
+            .parse_each(
+                &[
+                    SourceFile::from_bytes(index, b"not a database".to_vec()),
+                    SourceFile::from_bytes(folder, FOLDER.as_bytes().to_vec()),
+                ],
+                &mut |entry| {
+                    entries.push(entry);
+                    Ok(())
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            summary,
+            json!({"indexed_by_mail": 1, "thunderbird_folders": 1,
+                   "thunderbird_messages": 2, "thunderbird_removed": 1})
+        );
+        crate::assert_declared_fields("mail_messages", MacMail.fields(), &entries);
+        assert_eq!(entries.len(), 3);
+        assert_eq!(entries[0]["source"], index);
+        assert!(entries[0]["error"].is_string());
+        assert_eq!(entries[0]["cc"], Value::Null);
+        assert_eq!(entries[1]["source"], folder);
+        assert_eq!(entries[1]["username"], "ada");
+        assert_eq!(entries[1]["mailbox"], "Mail/Local Folders/Kept");
+        assert_eq!(entries[1]["cc"], json!(["team@mail.example"]));
+        // Each on its own, and neither.
+        let alone = MacMail
+            .parse(&[SourceFile::from_bytes(folder, FOLDER.as_bytes().to_vec())])
+            .unwrap();
+        assert_eq!(alone.len(), 2);
+        assert!(MacMail.parse(&[]).unwrap().is_empty());
+        // The one parser a Mac has for the artifact is this one.
+        assert_eq!(
+            crate::lookup("mail_messages", Platform::Macos).map(|p| p.fields().len()),
+            Some(FIELDS.len())
+        );
+        assert!(crate::lookup("mail_messages", Platform::Windows).is_some());
     }
 
     #[test]

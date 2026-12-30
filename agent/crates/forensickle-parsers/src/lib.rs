@@ -735,7 +735,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_xprotect_reports::XprotectReports,
     &mac_apple::Notes,
     &mac_apple::NetworkUsage,
-    &mac_contacts::MailMessages,
+    &linux_mail::MacMail,
     &mac_contacts::InternetAccounts,
     &mac_contacts::FaceTimeLinks,
     &mac_contacts::DeviceBackups,

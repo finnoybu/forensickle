@@ -2327,6 +2327,18 @@ On the same Debian 13 machine, from one collection:
   `.dbshell`; an mlocate database; a plocate database with a
   dictionary; the two browser stores on Windows and macOS; and
   Thunderbird with a POP account or with one file a message.
+- Thunderbird's mail on Windows and macOS (2026-12-30): `mail_messages`
+  takes Thunderbird's folders there too, from
+  `%APPDATA%\Thunderbird\Profiles` and `~/Library/Thunderbird/Profiles`,
+  with the reader that reads them on Linux. On a Mac the artifact already
+  had Apple's Mail, so the rows of both programs are in one table, and
+  the columns only Thunderbird fills are empty in a row from Mail. Not
+  read on real files on either system: the tests give it a made-up
+  folder as Windows keeps one (the path written with backslashes, each
+  line ended with a carriage return and a line feed) and a made-up Mac
+  profile, and nothing has been compared with what Thunderbird shows.
+  A mailbox's name is written with `/` on every system, so that a folder
+  has one name wherever it was collected.
 - Snap and Flatpak (2026-12-26): `snap_packages`, `snap_changes` and
   `flatpak_packages`, all new. Read on Ubuntu 26.04 with snapd 2.78 and
   Flatpak 1.16, none unread. `snap_packages` gave 24 rows, the same 24

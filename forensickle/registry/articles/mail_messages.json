@@ -1,6 +1,6 @@
 {
   "artifact_id": "mail_messages",
-  "summary": "A list of the emails a machine holds, from Apple's Mail on a Mac and from Thunderbird on Linux: subject, sender, recipients, dates, mailbox, and whether each was read, flagged or deleted.",
+  "summary": "A list of the emails a machine holds, from Thunderbird on Windows, macOS and Linux and from Apple's Mail on a Mac: subject, sender, recipients, dates, mailbox, and whether each was read, flagged or deleted.",
   "what": [
     "A mail program keeps the messages of each account on the machine so that they can be read without a connection. Apple's Mail keeps an index of them; Thunderbird keeps each folder as one file with the messages one after another.",
     "Forensickle gives one row for each message with the facts you would see in a message list: the subject, who sent it and to whom, when, which mailbox it is in, and whether it has been read, flagged or deleted. For Thunderbird it also gives the first words of the message and the names of its attachments. This table is only made in the Full profile."
@@ -12,9 +12,10 @@
   ],
   "notes": [
     "The whole text of a message and the attachments themselves are not in the table. A kept copy of Thunderbird's folder file holds them, and `offset` says where each message begins in it.",
-    "Only mail handled by Apple's Mail on a Mac and by Thunderbird on Linux is covered. Email read in a web browser is not; what a webmail site keeps in the browser may be in the browser's IndexedDB.",
+    "Only mail handled by Thunderbird, and on a Mac by Apple's Mail, is covered. Email read in a web browser is not; what a webmail site keeps in the browser may be in the browser's IndexedDB. Nor is mail kept by Outlook, whose data files are listed in a table of their own.",
     "For a Thunderbird account whose mail stays on a server, only the messages Thunderbird has fetched to keep are here, which by default is all of them.",
     "Thunderbird can be set to keep each message as a file of its own in place of one file a folder. Folders kept that way are not read.",
-    "Read on Thunderbird 154 on Ubuntu 26.04, as its snap installs it, with a mailbox on a mail server run on the same machine for the purpose."
+    "Read on Thunderbird 154 on Ubuntu 26.04, as its snap installs it, with a mailbox on a mail server run on the same machine for the purpose. Thunderbird keeps its folders the same way on Windows and on a Mac, and the same reader reads them there; what it gives on those two has not yet been compared with what Thunderbird itself shows.",
+    "On a Mac with both programs, the rows of both are in the one table. The columns marked Thunderbird only are empty in a row from Apple's Mail."
   ]
 }

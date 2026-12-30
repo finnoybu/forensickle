@@ -1,9 +1,9 @@
 {
   "artifact_id": "mail_messages",
-  "row": "One row for each message: in Mail's index on a Mac, in each of Thunderbird's folders on Linux.",
+  "row": "One row for each message: in each of Thunderbird's folders on Windows, macOS and Linux, and in Mail's index on a Mac.",
   "columns": {
     "message_id": {
-      "description": "On a Mac, the number of the message's row in Mail's index. On Linux, the message's own id from its headers, which is the same in every copy of the message, on any machine.",
+      "description": "For Thunderbird, the message's own id from its headers, which is the same in every copy of the message, on any machine. For Apple's Mail, the number of the message's row in Mail's index.",
       "example": "4812"
     },
     "subject": {
@@ -11,7 +11,7 @@
       "example": "Re: Quarterly figures"
     },
     "summary": {
-      "description": "The first words of the message: on a Mac where the index keeps them, on Linux the first 300 characters of its text.",
+      "description": "The first words of the message: for Thunderbird the first 300 characters of its text, for Apple's Mail what its index keeps of them.",
       "example": "Thanks Grace, the figures look right to me."
     },
     "sender": {
@@ -23,7 +23,7 @@
       "example": "Grace Example"
     },
     "recipients": {
-      "description": "The addresses the message was sent to, in the order the index keeps them.",
+      "description": "The addresses the message was sent to, in the order they are kept.",
       "example": "ada@example.com, alan@example.com"
     },
     "cc": {
@@ -39,7 +39,7 @@
       "example": "2026-03-04 09:12:51 UTC"
     },
     "mailbox": {
-      "description": "The mailbox the message is filed in. On a Mac its address, as a URL. On Linux the account's folder in the profile and the folder within it, as `ImapMail/mail.example/INBOX`.",
+      "description": "The mailbox the message is filed in. For Thunderbird the account's folder in the profile and the folder within it, as `ImapMail/mail.example/INBOX`, written with `/` on every system. For Apple's Mail its address, as a URL.",
       "example": "imap://0A1B2C3D-0000-0000-0000-000000000001/INBOX"
     },
     "read": {
