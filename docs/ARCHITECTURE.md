@@ -988,6 +988,18 @@ target/release/forensickle-agent list
 target/release/forensickle-agent collect --profile triage --output E:\cases\001
 ```
 
+On Windows, run `cargo test` from a prompt opened as administrator.
+Sixteen of the tests there read the volume itself or ask what only an
+administrator is told (most are in `forensickle-core/src/rawread.rs` and
+the `win_*_check.rs` files of `forensickle-live`), and without the rights
+each skips itself. A test that skips itself passes, so a run from an
+ordinary prompt reports no failure and has not run them. The suite is
+also run on GitHub for every change to `dev`, on Windows with
+administrator rights, on macOS and on Linux
+(`.github/workflows/tests.yml`); that run stops before the tests if it
+does not have the rights. No test on macOS or Linux skips itself for
+want of root.
+
 Five development aids are built as examples of the parsers' crate, for
 looking at a file the way the parsers read it:
 

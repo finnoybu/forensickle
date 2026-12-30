@@ -46,6 +46,9 @@ values you have made up.
   `cargo test` and the parity tests are also run on GitHub, on Windows,
   macOS and Linux, for every pull request and every change to `dev`
   (`.github/workflows/tests.yml`); the Actions page shows the result.
+  On Windows, run `cargo test` from a prompt opened as administrator:
+  sixteen tests there skip themselves without the rights, and a test
+  that skips itself passes. The run on GitHub has them.
 
 ### Other people's work
 
