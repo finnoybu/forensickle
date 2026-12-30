@@ -135,6 +135,13 @@ th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-l
 .popup.on { display: block; }
 .popup-title { font-weight: 600; margin-bottom: 8px; color: var(--text-heading); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; overflow-wrap: anywhere; }
 #filter-popup { min-width: 280px; max-width: 360px; }
+#active-filters { display: none; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; font-size: 12px; flex-shrink: 0; }
+#active-filters.on { display: flex; }
+.active-filter { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.active-filter button { background: none; border: 0; color: var(--text); font: inherit; padding: 3px 8px; cursor: pointer; }
+.active-filter .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
+.active-filter .drop { color: var(--text-muted); border-left: 1px solid var(--border); }
+.active-filter button:hover { color: var(--accent); }
 .filter-row { display: flex; gap: 6px; margin-bottom: 6px; }
 #filter-value-box { display: flex; flex-direction: column; }
 #filter-value-box .filter-row button { background: none; border: 1px solid var(--border); color: var(--text-muted); border-radius: 4px; padding: 0 8px; cursor: pointer; font-size: 13px; }
@@ -203,13 +210,13 @@ th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-l
       <div id="need-package" class="banner info"></div>
       <div class="bar">
         <div class="tabs"><button class="tab" id="tab-entries" type="button"></button><button class="tab" id="tab-sources" type="button"></button></div>
-        <span id="filters-summary" class="muted"></span>
         <span class="spacer"></span>
         <span id="row-count"></span>
         <button class="btn" id="export-btn" type="button" title="Save this view of the table as a .csv or .tsv file">Export</button>
         <button class="btn" id="columns-btn" type="button">Columns</button>
         <input type="search" id="search" placeholder="Search all columns..." autocomplete="off" spellcheck="false">
       </div>
+      <div id="active-filters" aria-label="Filters in use"></div>
       <div class="body-row">
         <div class="table-wrap"><table><thead id="t-head"></thead><tbody id="t-body"></tbody></table></div>
         <aside id="detail">
@@ -584,6 +591,39 @@ function passes(value, f, col) {
   if (!each) eachValue.set(f, each = f.values.map(v => ({ op: f.op, type: f.type, value: v })));
   return LEAVES_OUT.has(f.op) ? each.every(one => passesOne(value, one, col)) : each.some(one => passesOne(value, one, col));
 }
+/* What narrows the table, said under the tabs: each column's filter and
+   the search, each with a cross to take it off. Choosing a filter opens
+   its dialog. */
+function drawActiveFilters() {
+  const box = $('active-filters');
+  box.innerHTML = '';
+  const chip = (text, open, drop, what) => {
+    const one = document.createElement('span');
+    one.className = 'active-filter';
+    const say = document.createElement('button');
+    say.type = 'button'; say.className = 'what'; say.textContent = text; say.title = text;
+    say.addEventListener('click', e => { e.stopPropagation(); open(say); });
+    const off = document.createElement('button');
+    off.type = 'button'; off.className = 'drop'; off.textContent = '\u00d7';
+    off.title = `Remove ${what}`; off.setAttribute('aria-label', `Remove ${what}`);
+    off.addEventListener('click', e => { e.stopPropagation(); drop(); page = 0; render(); });
+    one.append(say, off);
+    box.appendChild(one);
+  };
+  for (const [col, f] of Object.entries(filters)) {
+    chip(filterSays(col, f), anchor => openFilter(col, anchor), () => { delete filters[col]; }, `the filter on ${col}`);
+  }
+  const needle = searchText.trim();
+  if (needle) chip(`any column contains ${needle}`, () => $('search').focus(), () => { searchText = ''; $('search').value = ''; }, 'the search');
+  const count = box.children.length;
+  box.classList.toggle('on', count > 0);
+  if (count > 1) {
+    const clear = document.createElement('button');
+    clear.type = 'button'; clear.className = 'link'; clear.textContent = 'Clear all';
+    clear.addEventListener('click', e => { e.stopPropagation(); filters = {}; searchText = ''; $('search').value = ''; page = 0; render(); });
+    box.appendChild(clear);
+  }
+}
 /* What a filter says, for the column's marker. */
 function filterSays(col, f) {
   const label = (OPS[f.type] || OPS.string).find(([op]) => op === f.op);
@@ -893,19 +933,7 @@ function draw(view) {
   $('row-count').textContent = data.length === total
     ? `${total.toLocaleString()} row${total === 1 ? '' : 's'}`
     : `${data.length.toLocaleString()} of ${total.toLocaleString()} rows`;
-  const count = Object.keys(filters).length + (hidden.size ? 0 : 0);
-  const summary = $('filters-summary');
-  summary.innerHTML = '';
-  if (count || searchText.trim()) {
-    const parts = [];
-    if (count) parts.push(`${count} column filter${count === 1 ? '' : 's'}`);
-    if (searchText.trim()) parts.push('search');
-    summary.append(parts.join(' and ') + ' active ');
-    const clear = document.createElement('button');
-    clear.type = 'button'; clear.className = 'link'; clear.textContent = 'Clear all';
-    clear.addEventListener('click', () => { filters = {}; searchText = ''; $('search').value = ''; page = 0; render(); });
-    summary.appendChild(clear);
-  }
+  drawActiveFilters();
   $('columns-btn').textContent = hidden.size ? `Columns (${shown.length} of ${columns.length})` : 'Columns';
   $('columns-btn').style.display = columns.length ? '' : 'none';
   $('export-btn').style.display = columns.length ? '' : 'none';

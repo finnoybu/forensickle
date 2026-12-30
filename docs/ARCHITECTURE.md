@@ -601,7 +601,9 @@ matches any of them: "equals SAM or SYSTEM". Where the condition says what
 a value is not, a row that matches any of them is left out: "does not equal
 SAM or SYSTEM" leaves out both. A condition that compares (at least,
 before) or asks for true or false has one value. The page filters the rows
-it holds and the agent the rows it serves, by the same rule.
+it holds and the agent the rows it serves, by the same rule. What narrows a
+table is said under its tabs: each column's filter in words and the
+search, each with a cross that takes it off. Choosing one opens its dialog.
 
 Each table has an Export button, which saves the reader's view of it as a
 `.csv` or a `.tsv` file: the rows that pass the search and the filters, every
