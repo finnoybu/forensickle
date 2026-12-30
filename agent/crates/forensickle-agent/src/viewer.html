@@ -136,6 +136,10 @@ th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-l
 .popup-title { font-weight: 600; margin-bottom: 8px; color: var(--text-heading); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; overflow-wrap: anywhere; }
 #filter-popup { min-width: 280px; max-width: 360px; }
 .filter-row { display: flex; gap: 6px; margin-bottom: 6px; }
+#filter-value-box { display: flex; flex-direction: column; }
+#filter-value-box .filter-row button { background: none; border: 1px solid var(--border); color: var(--text-muted); border-radius: 4px; padding: 0 8px; cursor: pointer; font-size: 13px; }
+#filter-value-box .filter-row button:hover { color: var(--text); }
+#filter-add { margin-bottom: 8px; }
 .filter-row select, .filter-row input { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-size: 13px; outline: none; }
 .filter-row select { min-width: 120px; }
 .filter-row input { flex: 1; min-width: 110px; }
@@ -220,7 +224,9 @@ th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-l
 
 <div id="filter-popup" class="popup">
   <div class="popup-title" id="filter-title"></div>
-  <div class="filter-row"><select id="filter-op"></select><span id="filter-value-box"></span></div>
+  <div class="filter-row"><select id="filter-op"></select></div>
+  <div id="filter-value-box"></div>
+  <button class="link" id="filter-add" type="button">Add a value</button>
   <div class="filter-hint" id="filter-hint"></div>
   <div class="actions"><button class="btn" id="filter-clear" type="button">Clear</button><button class="btn primary" id="filter-apply" type="button">Apply</button></div>
 </div>
@@ -563,6 +569,27 @@ const OPS = {
   boolean: [['is', 'is'], ['empty', 'is empty']],
 };
 const NO_VALUE = new Set(['empty', 'not_empty']);
+// A filter that says what a value is or holds takes more than one value:
+// "equals SAM or SYSTEM". A row passes one that says what a value is if it
+// matches any of them, and one that says what a value is not if it matches
+// none of them: "does not equal SAM or SYSTEM" leaves both out. A filter
+// that compares (at least, before) or takes true or false has one value.
+const MANY_VALUES = new Set(['contains', 'not_contains', 'equals', 'not_equals', 'starts_with', 'ends_with', 'eq', 'neq']);
+const LEAVES_OUT = new Set(['not_contains', 'not_equals', 'neq']);
+// A filter of several values as one filter for each, worked out once.
+const eachValue = new WeakMap();
+function passes(value, f, col) {
+  if (!f.values || f.values.length < 2) return passesOne(value, f, col);
+  let each = eachValue.get(f);
+  if (!each) eachValue.set(f, each = f.values.map(v => ({ op: f.op, type: f.type, value: v })));
+  return LEAVES_OUT.has(f.op) ? each.every(one => passesOne(value, one, col)) : each.some(one => passesOne(value, one, col));
+}
+/* What a filter says, for the column's marker. */
+function filterSays(col, f) {
+  const label = (OPS[f.type] || OPS.string).find(([op]) => op === f.op);
+  const values = f.values && f.values.length ? f.values : f.value !== undefined && f.value !== '' ? [f.value] : [];
+  return `${col} ${label ? label[1] : f.op}${values.length ? ' ' + values.join(' or ') : ''}`;
+}
 function parseWhen(text) {
   let t = String(text).trim().replace(' ', 'T');
   if (/^\d{4}-\d\d-\d\d$/.test(t)) t += 'T00:00:00';
@@ -570,7 +597,7 @@ function parseWhen(text) {
   const ms = Date.parse(t);
   return isNaN(ms) ? null : ms;
 }
-function passes(value, f, col) {
+function passesOne(value, f, col) {
   const blank = value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length);
   if (f.op === 'empty') return blank;
   if (f.op === 'not_empty') return !blank;
@@ -829,7 +856,7 @@ function draw(view) {
     const unit = types[col] === 'time' ? '<span class="unit">UTC</span>' : '';
     const numeric = types[col] === 'number' ? ' class="num"' : '';
     head += `<th${numeric}><span class="col-label" data-sort="${i}">${esc(col)}${unit}${arrow}</span>` +
-      `<button type="button" class="filter-icon${filters[col] ? ' on' : ''}" data-filter="${i}" title="Filter this column" aria-label="Filter ${esc(col)}">▽</button></th>`;
+      `<button type="button" class="filter-icon${filters[col] ? ' on' : ''}" data-filter="${i}" title="${filters[col] ? esc(filterSays(col, filters[col])) : 'Filter this column'}" aria-label="Filter ${esc(col)}">▽</button></th>`;
   });
   $('t-head').innerHTML = head + '</tr>';
 
@@ -1026,11 +1053,8 @@ function closePopups() {
   $('export-popup').classList.remove('on');
   popupCol = null;
 }
-function setValueInput(type, op) {
-  const box = $('filter-value-box');
-  box.innerHTML = '';
-  $('filter-hint').textContent = '';
-  if (NO_VALUE.has(op)) return;
+/* One box to type or choose a value in. */
+function valueInput(type, op) {
   let el;
   if (type === 'boolean') {
     el = document.createElement('select');
@@ -1040,10 +1064,50 @@ function setValueInput(type, op) {
     el.type = type === 'number' ? 'number' : 'text';
     el.step = 'any';
     el.placeholder = type === 'time' && op !== 'contains' ? '2026-11-29 16:30' : 'value';
-    if (type === 'time' && op !== 'contains') $('filter-hint').textContent = 'UTC. A date alone means midnight.';
   }
-  el.id = 'filter-value';
-  box.appendChild(el);
+  el.className = 'filter-value';
+  return el;
+}
+/* The boxes for a filter's values: one, or as many as the reader adds
+   where the filter takes more than one. */
+function setValueInput(type, op, values) {
+  const box = $('filter-value-box');
+  box.innerHTML = '';
+  $('filter-hint').textContent = '';
+  const many = MANY_VALUES.has(op) && type !== 'boolean';
+  $('filter-add').style.display = many ? '' : 'none';
+  if (NO_VALUE.has(op)) return;
+  if (type === 'time' && op !== 'contains') $('filter-hint').textContent = 'UTC. A date alone means midnight.';
+  const held = (values && values.length ? values : ['']).slice(0, many ? undefined : 1);
+  held.forEach((value, n) => {
+    const row = document.createElement('div');
+    row.className = 'filter-row';
+    const el = valueInput(type, op);
+    if (value !== '') el.value = value;
+    if (n === 0) el.id = 'filter-value';
+    row.appendChild(el);
+    if (many && held.length > 1) {
+      const drop = document.createElement('button');
+      drop.type = 'button';
+      drop.textContent = '\u00d7';
+      drop.title = 'Remove this value';
+      drop.setAttribute('aria-label', 'Remove this value');
+      drop.addEventListener('click', e => { e.stopPropagation(); const now = typedValues(); now.splice(n, 1); setValueInput(type, op, now); });
+      row.appendChild(drop);
+    }
+    box.appendChild(row);
+  });
+  if (many && held.length > 1) {
+    $('filter-hint').textContent = LEAVES_OUT.has(op) ? 'A row that matches any of these is left out.' : 'A row that matches any of these is shown.';
+  }
+}
+/* What is in the boxes now, as typed. */
+const typedValues = () => [...document.querySelectorAll('#filter-value-box .filter-value')].map(el => el.value);
+function addValue() {
+  const type = types[popupCol] || 'string';
+  setValueInput(type, $('filter-op').value, [...typedValues(), '']);
+  const boxes = document.querySelectorAll('#filter-value-box .filter-value');
+  boxes[boxes.length - 1].focus();
 }
 function openFilter(col, anchor) {
   closePopups();
@@ -1055,8 +1119,7 @@ function openFilter(col, anchor) {
   ops.innerHTML = '';
   OPS[type].forEach(([value, label]) => { const o = document.createElement('option'); o.value = value; o.textContent = label; ops.appendChild(o); });
   ops.value = now ? now.op : OPS[type][0][0];
-  setValueInput(type, ops.value);
-  if (now && $('filter-value')) $('filter-value').value = now.value;
+  setValueInput(type, ops.value, now ? now.values || [now.value] : []);
   place($('filter-popup'), anchor);
   const input = $('filter-value');
   if (input) { input.focus(); if (input.select) input.select(); }
@@ -1065,13 +1128,14 @@ function applyFilter() {
   if (popupCol === null) return;
   const type = types[popupCol] || 'string';
   const op = $('filter-op').value;
-  const input = $('filter-value');
-  const value = input ? input.value : '';
-  if (!NO_VALUE.has(op) && value === '') { delete filters[popupCol]; }
+  // Each value once, in the order typed; a box left empty is not a value.
+  const values = typedValues().filter((value, n, all) => value !== '' && all.indexOf(value) === n);
+  if (!NO_VALUE.has(op) && !values.length) { delete filters[popupCol]; }
   else {
-    const f = { op, value, type };
+    const f = { op, value: values[0] || '', type };
+    if (values.length > 1) f.values = values;
     if (type === 'time' && op !== 'contains' && !NO_VALUE.has(op)) {
-      f.when = parseWhen(value);
+      f.when = parseWhen(f.value);
       if (f.when === null) { $('filter-hint').textContent = 'Not a date and time. Try 2026-11-29 16:30'; return; }
     }
     filters[popupCol] = f;
@@ -1809,7 +1873,8 @@ function openColumnsRefresh() {
 }
 $('filter-apply').addEventListener('click', applyFilter);
 $('filter-clear').addEventListener('click', () => { if (popupCol !== null) delete filters[popupCol]; closePopups(); page = 0; render(); });
-$('filter-op').addEventListener('change', e => { setValueInput(types[popupCol] || 'string', e.target.value); const i = $('filter-value'); if (i) i.focus(); });
+$('filter-op').addEventListener('change', e => { setValueInput(types[popupCol] || 'string', e.target.value, typedValues()); const i = $('filter-value'); if (i) i.focus(); });
+$('filter-add').addEventListener('click', e => { e.stopPropagation(); addValue(); });
 $('detail-close').addEventListener('click', () => { selected = null; $('detail').classList.remove('on'); redraw(); });
 document.addEventListener('click', e => { if (!e.target.closest('.popup')) closePopups(); });
 document.addEventListener('keydown', e => {

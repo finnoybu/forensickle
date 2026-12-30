@@ -594,6 +594,15 @@ artifact its entries and its source files with their hashes and timestamps.
 Tables can be searched, filtered per column, sorted, and trimmed to chosen
 columns; selecting a row shows every field in full. Times are shown in UTC.
 
+A column's filter is one condition, and where the condition says what a
+value is or holds (equals, contains, starts with, ends with, and their
+opposites) it takes as many values as the reader adds. A row is shown if it
+matches any of them: "equals SAM or SYSTEM". Where the condition says what
+a value is not, a row that matches any of them is left out: "does not equal
+SAM or SYSTEM" leaves out both. A condition that compares (at least,
+before) or asks for true or false has one value. The page filters the rows
+it holds and the agent the rows it serves, by the same rule.
+
 Each table has an Export button, which saves the reader's view of it as a
 `.csv` or a `.tsv` file: the rows that pass the search and the filters, every
 one of them and not only the page in view, in the order they are sorted, with

@@ -1557,75 +1557,107 @@ fn conditions(
         let c = format!("c{n}");
         let op = filter["op"].as_str().unwrap_or_default();
         let blank = format!("({c} IS NULL OR {c} = '' OR {c} = '[]')");
-        let text = match &filter["value"] {
+        // A filter that says what a value is or holds may name several
+        // (`values`); any other has one (`value`).
+        let as_text_of = |value: &Value| match value {
             Value::String(text) => text.clone(),
             Value::Null => String::new(),
             other => other.to_string(),
+        };
+        let many = matches!(
+            op,
+            "contains"
+                | "not_contains"
+                | "equals"
+                | "not_equals"
+                | "starts_with"
+                | "ends_with"
+                | "eq"
+                | "neq"
+        ) && table.types[n] != "boolean";
+        let texts: Vec<String> = match filter["values"].as_array() {
+            Some(several) if many && !several.is_empty() => {
+                several.iter().map(as_text_of).collect()
+            }
+            _ => vec![as_text_of(&filter["value"])],
         };
         let mut bind = |value: Sql| {
             values.push(value);
             format!("?{}", values.len())
         };
-        let clause = match (table.types[n], op) {
-            (_, "empty") => blank,
-            (_, "not_empty") => format!("NOT {blank}"),
-            ("boolean", _) => format!("{c} = {}", i64::from(text == "true")),
-            ("number", "eq" | "neq" | "gte" | "lte" | "gt" | "lt") => {
-                let number: f64 = text
-                    .parse()
-                    .map_err(|_| format!("{text} is not a number"))?;
-                let sign = match op {
-                    "eq" => "=",
-                    "neq" => "<>",
-                    "gte" => ">=",
-                    "lte" => "<=",
-                    "gt" => ">",
-                    _ => "<",
-                };
-                format!(
-                    "({c} IS NOT NULL AND {c} {sign} {})",
-                    bind(Sql::Real(number))
-                )
-            }
-            ("time", "after" | "before") => {
-                let when = filter["when"].as_i64().ok_or("that is not a time")?;
-                let sign = if op == "after" { ">=" } else { "<=" };
-                format!(
-                    "({c} IS NOT NULL AND {c} {sign} {})",
-                    bind(Sql::Integer(when))
-                )
-            }
-            (_, "contains") => format!(
-                "{} LIKE {} ESCAPE '\\'",
-                as_text(n),
-                bind(pattern(&text, true, true))
-            ),
-            (_, "not_contains") => format!(
-                "({c} IS NULL OR {} NOT LIKE {} ESCAPE '\\')",
-                as_text(n),
-                bind(pattern(&text, true, true))
-            ),
-            (_, "equals") => format!(
-                "{} LIKE {} ESCAPE '\\'",
-                as_text(n),
-                bind(pattern(&text, false, false))
-            ),
-            (_, "not_equals") => format!(
-                "({c} IS NULL OR {} NOT LIKE {} ESCAPE '\\')",
-                as_text(n),
-                bind(pattern(&text, false, false))
-            ),
-            (_, "starts_with") => format!(
-                "{} LIKE {} ESCAPE '\\'",
-                as_text(n),
-                bind(pattern(&text, false, true))
-            ),
-            (_, "ends_with") => format!(
-                "{} LIKE {} ESCAPE '\\'",
-                as_text(n),
-                bind(pattern(&text, true, false))
-            ),
-            (_, other) => return Err(format!("no such filter as {other}")),
+        let mut each = Vec::with_capacity(texts.len());
+        for text in &texts {
+            each.push(match (table.types[n], op) {
+                (_, "empty") => blank.clone(),
+                (_, "not_empty") => format!("NOT {blank}"),
+                ("boolean", _) => format!("{c} = {}", i64::from(text == "true")),
+                ("number", "eq" | "neq" | "gte" | "lte" | "gt" | "lt") => {
+                    let number: f64 = text
+                        .parse()
+                        .map_err(|_| format!("{text} is not a number"))?;
+                    let sign = match op {
+                        "eq" => "=",
+                        "neq" => "<>",
+                        "gte" => ">=",
+                        "lte" => "<=",
+                        "gt" => ">",
+                        _ => "<",
+                    };
+                    format!(
+                        "({c} IS NOT NULL AND {c} {sign} {})",
+                        bind(Sql::Real(number))
+                    )
+                }
+                ("time", "after" | "before") => {
+                    let when = filter["when"].as_i64().ok_or("that is not a time")?;
+                    let sign = if op == "after" { ">=" } else { "<=" };
+                    format!(
+                        "({c} IS NOT NULL AND {c} {sign} {})",
+                        bind(Sql::Integer(when))
+                    )
+                }
+                (_, "contains") => format!(
+                    "{} LIKE {} ESCAPE '\\'",
+                    as_text(n),
+                    bind(pattern(text, true, true))
+                ),
+                (_, "not_contains") => format!(
+                    "({c} IS NULL OR {} NOT LIKE {} ESCAPE '\\')",
+                    as_text(n),
+                    bind(pattern(text, true, true))
+                ),
+                (_, "equals") => format!(
+                    "{} LIKE {} ESCAPE '\\'",
+                    as_text(n),
+                    bind(pattern(text, false, false))
+                ),
+                (_, "not_equals") => format!(
+                    "({c} IS NULL OR {} NOT LIKE {} ESCAPE '\\')",
+                    as_text(n),
+                    bind(pattern(text, false, false))
+                ),
+                (_, "starts_with") => format!(
+                    "{} LIKE {} ESCAPE '\\'",
+                    as_text(n),
+                    bind(pattern(text, false, true))
+                ),
+                (_, "ends_with") => format!(
+                    "{} LIKE {} ESCAPE '\\'",
+                    as_text(n),
+                    bind(pattern(text, true, false))
+                ),
+                (_, other) => return Err(format!("no such filter as {other}")),
+            });
+        }
+        // A row passes a filter that says what a value is if it matches any
+        // of the values, and one that says what a value is not if it
+        // matches none of them: "does not equal SAM or SYSTEM" leaves both
+        // out. The page does the same with the rows it holds itself.
+        let leaves_out = matches!(op, "not_contains" | "not_equals" | "neq");
+        let clause = if each.len() == 1 {
+            each.remove(0)
+        } else {
+            format!("({})", each.join(if leaves_out { " AND " } else { " OR " }))
         };
         clauses.push(clause);
     }
@@ -2394,6 +2426,64 @@ mod tests {
             paths(&rows(&served, &asked).unwrap()),
             [r"C:\Users\analyst\50%_done.txt"]
         );
+
+        // A filter of several values. One that says what a value is shows
+        // a row that matches any of them; one that says what a value is
+        // not leaves out a row that matches any of them.
+        let several = |filter: Value| -> Vec<String> {
+            let mut asked = parameters("a=files");
+            asked.insert("f".into(), filter.to_string());
+            paths(&rows(&served, &asked).unwrap())
+                .iter()
+                .map(|path| path.to_string())
+                .collect()
+        };
+        assert_eq!(
+            several(json!({"path": {"op": "ends_with", "values": [".exe", ".DOC"]}})),
+            [
+                r"C:\Windows\notepad.exe",
+                r"C:\Users\analyst\gone.doc",
+                r"C:\Tools\a_b.exe"
+            ]
+        );
+        assert_eq!(
+            several(json!({"path": {"op": "not_contains", "values": ["analyst", "tools"]}})),
+            [r"C:\Windows\notepad.exe", ""]
+        );
+        assert_eq!(
+            several(json!({"path": {"op": "equals", "values": [r"c:\tools\a_b.exe", "nothing"]}})),
+            [r"C:\Tools\a_b.exe"]
+        );
+        assert_eq!(
+            several(json!({"size": {"op": "eq", "values": ["20", "300", "7"]}})),
+            [
+                r"C:\Users\analyst\50%_done.txt",
+                r"C:\Users\analyst\gone.doc"
+            ]
+        );
+        // A size that is not 20 and not 300; a row with no size is not
+        // one that has another size.
+        assert_eq!(
+            several(json!({"size": {"op": "neq", "values": ["20", "300"]}})),
+            [r"C:\Windows\notepad.exe", ""]
+        );
+        // One value in the list is the filter it always was, and a
+        // filter that compares takes its one value whatever else is sent.
+        assert_eq!(
+            several(json!({"path": {"op": "contains", "values": ["notepad"]}})),
+            [r"C:\Windows\notepad.exe"]
+        );
+        assert_eq!(
+            several(json!({"size": {"op": "gte", "value": "300", "values": ["1", "2"]}})).len(),
+            2
+        );
+        // Each value is a value and nothing more.
+        let mut asked = parameters("a=files");
+        asked.insert(
+            "f".into(),
+            json!({"size": {"op": "eq", "values": ["20", "1; DROP TABLE a0"]}}).to_string(),
+        );
+        assert!(rows(&served, &asked).is_err());
 
         // What cannot be asked is refused, never run.
         assert!(rows(&served, &parameters("a=other")).is_err());
