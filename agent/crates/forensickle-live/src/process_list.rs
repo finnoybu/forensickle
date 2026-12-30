@@ -1023,15 +1023,45 @@ mod tests {
             .contains("Microsoft"));
     }
 
+    /// Set for the copy of the tests that is started only to be looked at.
+    #[cfg(target_os = "linux")]
+    const WAIT: &str = "FORENSICKLE_TEST_WAITS";
+
+    /// Not a check: what the copy started by the test below does, which is
+    /// wait until that test stops it. Run any other way, it does nothing.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "run only as the process another test starts"]
+    fn waits_to_be_stopped() {
+        if std::env::var_os(WAIT).is_some() {
+            std::thread::sleep(std::time::Duration::from_secs(120));
+        }
+    }
+
     #[cfg(target_os = "linux")]
     #[test]
     fn linux_hashes_the_file_that_runs_and_not_the_one_now_at_its_path() {
         let folder = std::env::temp_dir().join(format!("fs-replaced-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
+        // The program that waits is a copy of this one, told to do nothing
+        // but wait (`waits_to_be_stopped`, below). A copy of the system's
+        // `sleep` is not relied on: on a system whose commands are one
+        // program that goes by many names, a copy under another name
+        // stops at once.
         let copy = folder.join("worker");
-        std::fs::copy("/bin/sleep", &copy).unwrap();
+        std::fs::copy(std::env::current_exe().unwrap(), &copy).unwrap();
         let sum = forensickle_core::hash::hash_file_all(&copy).unwrap().sha256;
-        let mut child = std::process::Command::new(&copy).arg("60").spawn().unwrap();
+        let mut child = std::process::Command::new(&copy)
+            .args([
+                "--exact",
+                "process_list::tests::waits_to_be_stopped",
+                "--ignored",
+            ])
+            .env(WAIT, "1")
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
         let find = || {
             let entries = ProcessList.collect().unwrap();
             entries
@@ -1116,7 +1146,11 @@ mod tests {
         assert!(me["process_group"].as_u64().unwrap() > 0);
         // A test has at least what it reads from, writes to and complains to.
         assert!(me["handles"].as_u64().unwrap() >= 3);
-        assert_eq!(me["nice"], 0);
+        // Whatever priority the tests were started with, which is not
+        // always the ordinary one.
+        // SAFETY: the call only reads this process's own priority.
+        let nice = unsafe { libc::getpriority(libc::PRIO_PROCESS, 0) };
+        assert_eq!(me["nice"], nice);
         assert!(me["user"].is_string());
         assert!(me["user_time_ms"].is_u64() && me["kernel_time_ms"].is_u64());
         assert!(me["virtual_memory"].as_u64().unwrap() > me["memory"].as_u64().unwrap());
