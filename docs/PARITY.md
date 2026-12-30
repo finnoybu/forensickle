@@ -5120,6 +5120,23 @@ beside the artifacts that read particular keys and say what they mean.
   same). No Firefox sign-ins were on the machine; Firefox's file is
   covered by the tests only.
 
+### Shadow copies: the file table (2026-12-30)
+
+On the same machine and the same two copies, with a profile asking for
+`%SYSTEMDRIVE%\$MFT` with `"shadow_copies": true` beside
+`volume_shadow_copies`, `shadow_copy_files` and `mft_system`, run as
+administrator.
+
+- **Read from each copy.** Both copies' file tables were read from the
+  copies' devices by their records and kept, 115,605,504 bytes each, with
+  the state `kept without comparing`. The collection took 28 s.
+- **Read back.** `forensickle-agent shadow` read both tables in 15 s.
+  Of their entries 141,545 are also in the drive's table today and were
+  left out; 368 were written, 315 from the later copy and 53 from the
+  earlier. Among them are the test folder's files: the two older states
+  of the changed file, one from each copy, and the deleted file from the
+  earlier copy, marked in use there.
+
 ### Shadow copies: older hives and asked files (2026-12-29)
 
 `shadow_copy_files` and `forensickle-agent shadow` were checked on

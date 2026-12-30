@@ -3610,6 +3610,17 @@ fn open_source_plain(path: &Path) -> io::Result<(Box<dyn io::Read>, bool)> {
             })?;
             Ok((raw, true))
         }
+        // A file NTFS keeps for itself, which no one may open: the file
+        // table of a shadow copy, kept by `shadow_copy_files`.
+        Err(error) if forensickle_core::rawread::system_file(path).is_some() => {
+            let raw = forensickle_core::rawread::open(path).map_err(|e| {
+                io::Error::new(
+                    e.kind(),
+                    format!("{error}; and reading it from the volume failed: {e}"),
+                )
+            })?;
+            Ok((raw, true))
+        }
         Err(error) => Err(error),
     }
 }
@@ -4355,7 +4366,12 @@ fn with_room(found: Vec<String>, work_dir: &Path, messages: &mut Vec<String>) ->
     let mut taken: u64 = 0;
     let mut files = Vec::new();
     for path in found {
-        let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        // A file NTFS keeps for itself (a copy's file table) cannot be
+        // asked its size the ordinary way.
+        let size = std::fs::metadata(&path)
+            .map(|m| m.len())
+            .or_else(|_| forensickle_core::rawread::length(Path::new(&path)))
+            .unwrap_or(0);
         let after = taken.saturating_add(size);
         if free.is_some_and(|free| after.saturating_add(space::RESERVE) > free) {
             messages.push(format!(
@@ -4468,8 +4484,12 @@ mod tests {
     #[test]
     fn the_log_says_whether_the_backup_right_is_held() {
         assert_eq!(backup_said(None), None);
-        assert!(backup_said(Some(true)).unwrap().starts_with("the backup right is held"));
-        assert!(backup_said(Some(false)).unwrap().starts_with("the backup right is not held"));
+        assert!(backup_said(Some(true))
+            .unwrap()
+            .starts_with("the backup right is held"));
+        assert!(backup_said(Some(false))
+            .unwrap()
+            .starts_with("the backup right is not held"));
     }
 
     /// Stands in for a collector that finds files as it runs: it "finds"

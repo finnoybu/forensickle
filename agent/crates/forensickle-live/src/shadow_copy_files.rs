@@ -18,13 +18,19 @@
 //!   usage monitor   `SRUDB.dat`
 //!   prefetch        every `.pf`
 //!
-//! The file table is not among them: it cannot be read as a file, in a
-//! copy or out of one.
-//!
 //! A profile can name more to look for: a file it asks for (its `files`)
 //! with `shadow_copies` set is looked for in every copy as well, by the
 //! same patterns, and reported in a group named for it. See
 //! `look_in_shadow_copies`.
+//!
+//! The file table is looked for only so. It is large, a copy of it from
+//! every copy, and is taken only where a profile names it
+//! (`%SYSTEMDRIVE%\$MFT`). No one may open it, in a copy or on the
+//! volume, so it is read from the copy's volume by its record, as the
+//! live one is (`forensickle_core::rawread`). It is kept from every copy
+//! without being compared: it changes whenever any file does. The same
+//! goes for the other files NTFS keeps for itself at the top of a volume
+//! (`$LogFile`, `$Secure:$SDS`), where a profile names one.
 //!
 //! A copy is read through its device
 //! (`\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy3\...`), which Windows
@@ -76,8 +82,9 @@
 //!   live_size, live_modified
 //!                   its size and modified time there
 //!   state           `differs from the file now`, `not on the volume
-//!                   now`, `same as the file now`, or `same as in a later
-//!                   copy`
+//!                   now`, `same as the file now`, `same as in a later
+//!                   copy`, or for a file NTFS keeps for itself `kept
+//!                   without comparing`
 //!   same_as_copy    for the last: the number of the copy whose file is
 //!                   kept in place of this one
 //!   keep            true if this file is one to keep
@@ -393,6 +400,65 @@ fn found_under(root: &Path, pattern: &str) -> Vec<String> {
     reached
 }
 
+/// The name of a file NTFS keeps for itself at the top of every volume
+/// (`$MFT`), where that is what a pattern names. No folder listing shows
+/// one and it cannot be opened, so it is not looked for: every NTFS
+/// volume, and so every copy of one, has it.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn volume_file(pattern: &str) -> Option<&str> {
+    let ntfs_own = !pattern.contains(['\\', '*'])
+        && forensickle_core::rawread::system_file(Path::new(&format!(r"C:\{pattern}"))).is_some();
+    ntfs_own.then_some(pattern)
+}
+
+/// The entry for a file NTFS keeps for itself, read from the copy's
+/// volume. It is kept from every copy without being compared: the file
+/// table changes whenever any file on the volume does, and comparing one
+/// would mean reading it whole twice.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn volume_file_entry(copy: &Copy, group: &str, name: &str) -> Value {
+    let mut entry = Map::new();
+    for field in FIELDS {
+        entry.insert(field.to_string(), Value::Null);
+    }
+    let in_copy = copy.root.join(name);
+    entry.insert("copy_id".into(), json!(copy.id));
+    entry.insert("copy_number".into(), json!(copy.number));
+    entry.insert("copy_created".into(), json!(copy.created));
+    entry.insert("drive".into(), json!(copy.drive));
+    entry.insert("group".into(), json!(group));
+    let path = match &copy.drive {
+        Some(drive) => format!(r"{drive}\{name}"),
+        None => format!(r"\{name}"),
+    };
+    entry.insert("path".into(), json!(path));
+    entry.insert("shadow_path".into(), json!(in_copy.to_string_lossy()));
+    entry.insert("keep".into(), json!(false));
+    match forensickle_core::rawread::length(&in_copy) {
+        Ok(size) => {
+            entry.insert("size".into(), json!(size));
+            entry.insert("keep".into(), json!(true));
+        }
+        Err(e) => {
+            entry.insert("error".into(), json!(e.to_string()));
+            return Value::Object(entry);
+        }
+    }
+    let live = copy
+        .live
+        .as_ref()
+        .and_then(|live| forensickle_core::rawread::length(&live.join(name)).ok());
+    entry.insert("live_found".into(), json!(live.is_some()));
+    entry.insert("live_size".into(), json!(live));
+    let state = if live.is_some() {
+        "kept without comparing"
+    } else {
+        "not on the volume now"
+    };
+    entry.insert("state".into(), json!(state));
+    Value::Object(entry)
+}
+
 /// A file's size and its modified time, if it can be asked.
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn size_and_time(path: &Path) -> Option<(u64, Option<i64>)> {
@@ -446,6 +512,12 @@ fn survey_for(copies: &[Copy], asked: &[(String, Vec<String>)]) -> Vec<Value> {
         let mut looked: std::collections::HashSet<String> = std::collections::HashSet::new();
         for (group, drive, pattern) in &wanted {
             if drive.is_some() && drive.as_deref() != copy.drive.as_deref() {
+                continue;
+            }
+            if let Some(name) = volume_file(pattern) {
+                if looked.insert(name.to_lowercase()) {
+                    entries.push(volume_file_entry(copy, group, name));
+                }
                 continue;
             }
             for relative in found_under(&copy.root, pattern) {
@@ -667,6 +739,41 @@ mod tests {
             ]
         );
         for root in [live, older, newer] {
+            let _ = std::fs::remove_dir_all(root);
+        }
+    }
+
+    #[test]
+    fn the_file_table_is_named_and_not_looked_for() {
+        assert_eq!(volume_file("$MFT"), Some("$MFT"));
+        assert_eq!(volume_file("$Secure:$SDS"), Some("$Secure:$SDS"));
+        assert_eq!(volume_file(r"Windows\$MFT"), None);
+        assert_eq!(volume_file("$M*"), None);
+        assert_eq!(volume_file("pagefile.sys"), None);
+        let (live, older) = (volume("table-live"), volume("table-older"));
+        // A folder that stands for a copy is no volume and has no file
+        // table to read, so its entry says why and nothing is kept. That
+        // it has an entry shows it was not looked for in a listing.
+        let asked = [(
+            "file_table".to_string(),
+            vec![r"%SYSTEMDRIVE%\$MFT".to_string(), r"C:\$MFT".to_string()],
+        )];
+        let entries = survey_for(&[copy(&older, &live, 4)], &asked);
+        let tables: Vec<&Value> = entries
+            .iter()
+            .filter(|e| e["group"] == "asked for: file_table")
+            .collect();
+        assert_eq!(tables.len(), 1, "{tables:?}");
+        let table = tables[0];
+        assert_eq!(table["path"], r"C:\$MFT");
+        assert_eq!(
+            table["shadow_path"],
+            json!(older.join("$MFT").to_string_lossy())
+        );
+        assert_eq!(table["copy_number"], 4);
+        assert_eq!(table["keep"], false);
+        assert!(table["error"].is_string(), "{table}");
+        for root in [live, older] {
             let _ = std::fs::remove_dir_all(root);
         }
     }

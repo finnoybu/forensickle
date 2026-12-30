@@ -432,6 +432,20 @@ and of its log with different contents for the file now, since that
 block need not change when the rest does. Both were found by running
 this command on real copies and are corrected.
 
+A copy's file table is kept only where a profile asks for it, as a file
+named `%SYSTEMDRIVE%\$MFT` with `"shadow_copies": true`: it is the size
+of the drive's own table for each copy. No one may open it, in a copy or
+on the drive, so it is read from the copy's device by its record as the
+live table is from the drive (`forensickle_core::rawread`), and kept from
+every copy without being compared, since it changes whenever any file
+does. Read back, it goes to the parser of `mft_system`, whose source path
+it fits, and the rule above does the rest: a file or folder is written
+once, from the latest copy that shows it so, and left out where the
+drive's table today shows it the same way. The entry that asks for it
+collects the drive's table too, which is what it is compared with. A
+copy of another drive is read by the same parser, and its entries are
+under `mft_system`.
+
 ## One timeline from a package
 
 `forensickle-agent timeline <package>` writes every time in every

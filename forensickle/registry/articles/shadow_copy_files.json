@@ -13,10 +13,11 @@
   "notes": [
     "Not in any built-in profile, because how much it takes depends on how many shadow copies the machine has and can be many gigabytes. Name it in a config file, or tick it in the window.",
     "A file is kept once. If two copies hold the same version, the later copy's is kept and the row for the earlier one says so. A version that matches the file on the drive today is not kept at all.",
-    "Two files are judged the same by size and modified time, not by comparing their contents. A registry hive is the exception, because Windows writes to a hive without changing the file's modified time: a hive is also compared by the counters and the time of last write it keeps in its own first block.",
+    "Two files are judged the same by size and modified time, not by comparing their contents. A registry hive and its logs are the exception, because Windows writes to them without changing the file's modified time: they are compared by their contents (SHA-256) as well.",
     "A kept file is named by its path inside the shadow copy, which begins `\\\\?\\GLOBALROOT\\Device\\HarddiskVolumeShadowCopy`, so it cannot be mistaken for the file on the drive.",
     "The kept files are not parsed during the collection. Afterwards, `forensickle-agent shadow <package>` reads them with the same parsers as the live files and writes what the copies hold that the drive no longer does. Collect the artifacts themselves in the same run, so that it can tell which entries are new.",
     "A config file can name more to look for. A file it asks for under `files` with `\"shadow_copies\": true` is looked for in every copy by the same patterns, and shown in a group named `asked for:` and its name.",
+    "The file table can be asked for the same way, as `%SYSTEMDRIVE%\\$MFT`. It shows every file on the drive when the copy was made, deleted ones still in the table included. It is large and changes whenever any file does, so it is kept from every copy without being compared. `forensickle-agent shadow` reads each copy's table and writes the files and folders it shows that the drive's table today does not, or shows differently. The drive's table as it is now is collected by the same request, to compare with.",
     "Nothing is mounted or changed. Reading a shadow copy needs administrator rights.",
     "A machine with no shadow copies gives no rows."
   ]

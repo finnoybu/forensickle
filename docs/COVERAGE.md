@@ -126,7 +126,8 @@ Recommended for what is left, 2026-12-06. Nothing here is decided:
   where it differs from the file as it is now and from the later copies.
   Since 2026-12-25 the kept files are parsed, by `forensickle-agent
   shadow <package>`, and a config file can name more files to look for in
-  every copy. The file table of a copy is still not read); recovering
+  every copy. Since 2026-12-30 a copy's file table is read where a config
+file asks for it); recovering
   deleted files and
   carving change journal records; Dropbox, once it is
   known what its current client leaves readable; Recall, UEFI and
@@ -604,7 +605,7 @@ Comet browser.
 | SumECmd | User Access Logging | Covered: `user_access_logging` |
 | WxTCmd | the Windows timeline | Covered: `windows_timeline` |
 | bstrings | strings in any file | Not covered |
-| VSCMount | mounts shadow copies, to read files out of them | Covered in part. `volume_shadow_copies` lists the copies a machine has, and `shadow_copy_files` reads a chosen set of files out of each without mounting it, keeping the states that differ from the file as it is now, and `forensickle-agent shadow` reads what was kept with the artifacts' own parsers. A config file can name other files to look for in every copy. A copy's file table is not read |
+| VSCMount | mounts shadow copies, to read files out of them | Covered in part. `volume_shadow_copies` lists the copies a machine has, and `shadow_copy_files` reads a chosen set of files out of each without mounting it, keeping the states that differ from the file as it is now, and `forensickle-agent shadow` reads what was kept with the artifacts' own parsers. A config file can name other files to look for in every copy, the file table among them, which `forensickle-agent shadow` compares with the drive's own |
 | rla | replays a hive's transaction logs | Covered: every registry artifact does this as it reads |
 
 Hasher, TimeApp, iisGeolocate, XWFIM and the Explorer programs (Timeline,

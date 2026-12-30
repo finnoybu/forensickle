@@ -691,8 +691,9 @@ pub fn system_file(path: &std::path::Path) -> Option<u64> {
     let (name, root) = (parts.next()?, parts.next()?);
     // `$Secure:$SDS` is a stream of `$Secure`.
     let name = name.split(':').next().unwrap_or(name);
+    let at_device = device_in(root) == Some(root);
     let root = root.trim_start_matches(r"\\?\");
-    if !(root.len() == 2 && root.ends_with(':')) {
+    if !(at_device || root.len() == 2 && root.ends_with(':')) {
         return None;
     }
     [
@@ -773,6 +774,21 @@ pub fn open_past_empty_start(path: &std::path::Path) -> io::Result<(Box<dyn Read
     open(path).map(|file| (file, 0))
 }
 
+/// The length of `path` as its record on its volume gives it, for a file
+/// that cannot be opened to be asked: one NTFS keeps for itself.
+#[cfg(windows)]
+pub fn length(path: &std::path::Path) -> io::Result<u64> {
+    win::open(path).map(|file| file.len())
+}
+
+#[cfg(not(windows))]
+pub fn length(_path: &std::path::Path) -> io::Result<u64> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "reading a file from its volume is only implemented for Windows",
+    ))
+}
+
 #[cfg(not(windows))]
 pub fn open(_path: &std::path::Path) -> io::Result<Box<dyn Read>> {
     Err(io::Error::new(
@@ -803,6 +819,23 @@ fn long_name(name: &str) -> String {
     } else {
         name.to_string()
     }
+}
+
+/// The device at the start of a path that goes through one, such as a
+/// shadow copy (`\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy3\
+/// Windows`): `\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy3`. Windows
+/// serves such a device as a volume with no drive letter and no name by
+/// GUID, so it is opened by that name to be read.
+fn device_in(path: &str) -> Option<&str> {
+    const DEVICES: &str = r"\\?\globalroot\device\";
+    let head = path.get(..DEVICES.len())?;
+    if !head.eq_ignore_ascii_case(DEVICES) {
+        return None;
+    }
+    let end = path[DEVICES.len()..]
+        .find(['\\', '/'])
+        .map_or(path.len(), |at| DEVICES.len() + at);
+    (end > DEVICES.len()).then(|| &path[..end])
 }
 
 /// The volume named at the start of a path Windows gives with its volume
@@ -912,6 +945,9 @@ mod win {
     /// The volume a file is on, as a name that opens the volume itself:
     /// `\\?\Volume{...}` with no trailing separator.
     fn volume_of(path: &str) -> io::Result<String> {
+        if let Some(device) = super::device_in(path) {
+            return Ok(device.to_string());
+        }
         let path = wide(&super::long_name(path));
         let mut mount = [0u16; 1024];
         let mut volume = [0u16; 64];
@@ -2400,6 +2436,28 @@ mod tests {
         assert_eq!(system_file(Path::new(r"C:\Users\$LogFile")), None);
         assert_eq!(system_file(Path::new(r"C:\$Extend\$UsnJrnl")), None);
         assert_eq!(system_file(Path::new(r"C:\pagefile.sys")), None);
+        // At the top of a shadow copy, which is a volume of its own.
+        let copy = r"\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy3";
+        assert_eq!(system_file(Path::new(&format!(r"{copy}\$MFT"))), Some(0));
+        assert_eq!(
+            system_file(Path::new(&format!(r"{copy}\Windows\$MFT"))),
+            None
+        );
+        assert_eq!(system_file(Path::new(r"\\?\GLOBALROOT\Device\$MFT")), None);
+    }
+
+    #[test]
+    fn a_device_is_read_as_the_volume_it_serves() {
+        let copy = r"\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy3";
+        assert_eq!(device_in(&format!(r"{copy}\Windows\System32")), Some(copy));
+        assert_eq!(device_in(copy), Some(copy));
+        assert_eq!(
+            device_in(r"\\?\globalroot\device\HarddiskVolume2\$MFT"),
+            Some(r"\\?\globalroot\device\HarddiskVolume2")
+        );
+        assert_eq!(device_in(r"\\?\GLOBALROOT\Device\"), None);
+        assert_eq!(device_in(r"C:\Windows"), None);
+        assert_eq!(device_in(r"\\?\Volume{0}\Windows"), None);
     }
 
     const CLUSTER: u64 = 4096;
