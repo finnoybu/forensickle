@@ -1812,6 +1812,55 @@ archive it puts together is one `log show` of that version will not
 open (it stops at once, having warned of missing metadata), where that
 of macOS 12 did. The pairing was made against the running system.
 
+#### The log's compression, set for set, and the log read off a Mac (2026-12-30)
+
+macOS 27 packs the log's chunk sets with LZBITMAP, which Apple has not
+described. Forensickle decodes it with a decoder of its own, so that a
+Mac's log can be read on a machine that is not a Mac. Two things were
+checked: that the decoder gives what Apple's gives, and that the log
+parsed on another system is the log parsed on the Mac.
+
+- **Every compressed set of one Mac's log, by both decoders.** The test
+  Mac (macOS 27.2.1, Apple silicon) held 495 trace files with 74,745
+  LZBITMAP sets, 4.48 GB once decoded. Forensickle's decoder and the
+  system's (`compression_decode_buffer`) gave the same bytes for all
+  74,745. Every one was of the kind the fourth byte calls 12.
+- **Only macOS 27 writes it.** The same test was run inside macOS
+  14.8.7, 15.7.7 and 26.6.2: their 37, 40 and 24 trace files hold LZ4
+  sets alone (9,100, 9,793 and 7,196) and none of LZBITMAP. So one Mac
+  is what the first point rests on; no second Mac on macOS 27 was to
+  hand.
+- **The tests' own blocks are of the kind the log uses.** Apple's
+  encoder writes only the other kind, 9, so the tests pack made-up log
+  text as kind 12 themselves, and on a Mac give each block to the
+  system's decoder as well: it takes them all. Two things it insists
+  on were learned this way, and are in the decoder's notes.
+- **The same log, parsed on four systems.** One collection of the test
+  Mac's log (2,118 files: the trace files, the clock, and the wordings)
+  was written out with `extract` on each system and parsed there from
+  the files. Each gave 27,227,787 entries, and the entries are the
+  same bytes in the same order, by SHA-256 of all of them together:
+
+  | Where it was parsed | Entries | Same as on the Mac |
+  |---|---|---|
+  | macOS 27.2.1, ARM64 (the collection itself, and again from the files) | 27,227,787 | the reference |
+  | Ubuntu 26.04, ARM64 | 27,227,787 | yes |
+  | Windows 11 26H2, ARM64 (in 25 portions) | 27,227,787 | yes, each portion |
+  | Windows 11 26H2, x64 | 27,227,787 | yes |
+
+- The decoder's own tests pass on each of the four as well.
+- On Windows the files were written under `C:\zbm\x\sources\private\var\db`,
+  with `\` where the Mac has `/`; the longest path was 78 characters.
+- The entries of the whole log are 26 GB, more than the ARM64 Windows
+  machine had free, so there the log was parsed 20 trace files at a
+  time, each time with every clock and wording file, and each of the
+  25 results set beside the same portion parsed on the Mac: the same
+  number of entries, the same size and the same SHA-256, all 25. On
+  the Mac the 25 one after another are the whole, byte for byte.
+- The package carried to the other systems was the collection's own
+  with the entries taken out of it (0.84 GB in place of 2.0); `extract`
+  checked every source against the manifest on each system.
+
 ### A second Mac: Intel, macOS 12 (2026-12-13)
 
 The comparisons above were made again on an Intel Mac running macOS 12.7,
