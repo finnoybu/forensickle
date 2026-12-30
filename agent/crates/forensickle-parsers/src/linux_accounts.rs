@@ -68,8 +68,13 @@
 //!                       (the files of the `utmp` kind and `wtmpdb`)
 //!   service             the PAM service, in `wtmpdb` and `lastlog2`
 //!
-//! The files of the `utmp` kind (`wtmp`, `btmp`, `utmp`) are read as
-//! 64-bit Linux writes them: 384 bytes a record.
+//! The files of the `utmp` kind (`wtmp`, `btmp`, `utmp`) and `lastlog`
+//! are written by the C library as its own structures, and those are not
+//! the same on every processor. On x86_64 a record of the `utmp` kind is
+//! 384 bytes, with the session and the time in 32-bit numbers, and one of
+//! `lastlog` is 292. On ARM64 the session and the time are 64-bit: 400
+//! bytes and 296. Nothing in a file says which it is, so each file is
+//! read the way more of its records make sense: see `utmp_layout`.
 
 use std::collections::BTreeMap;
 use std::net::{Ipv4Addr, Ipv6Addr};
@@ -479,10 +484,65 @@ fields!(LOGIN_FIELDS:
     "logout_time", "time_usec", "logout_time_usec", "service",
 );
 
-/// One record of a file of the `utmp` kind on 64-bit Linux.
-const UTMP_RECORD: usize = 384;
-/// One record of `lastlog`: its time, terminal and host.
-const LASTLOG_RECORD: usize = 292;
+/// How a processor's C library lays out a record of the `utmp` kind. The
+/// kind of record, the process, the terminal, the user, the host and how
+/// the process ended are in the same places in both; what follows them is
+/// not.
+#[derive(Debug, PartialEq, Eq)]
+struct UtmpLayout {
+    record: usize,
+    /// Whether the session and the two halves of the time are 64-bit.
+    wide: bool,
+    seconds_at: usize,
+    micros_at: usize,
+    address_at: usize,
+}
+
+/// x86_64, and the others that keep 32-bit numbers here so that 32-bit
+/// programs on them can read the same files.
+const UTMP_NARROW: UtmpLayout = UtmpLayout {
+    record: 384,
+    wide: false,
+    seconds_at: 340,
+    micros_at: 344,
+    address_at: 348,
+};
+
+/// ARM64, and the others with no such history.
+const UTMP_WIDE: UtmpLayout = UtmpLayout {
+    record: 400,
+    wide: true,
+    seconds_at: 344,
+    micros_at: 352,
+    address_at: 360,
+};
+
+/// One record of `lastlog`, its time, terminal and host: the time is
+/// 32-bit on x86_64 and 64-bit on ARM64.
+struct LastlogLayout {
+    record: usize,
+    wide: bool,
+    terminal_at: usize,
+    host_at: usize,
+}
+
+const LASTLOG_NARROW: LastlogLayout = LastlogLayout {
+    record: 292,
+    wide: false,
+    terminal_at: 4,
+    host_at: 36,
+};
+
+const LASTLOG_WIDE: LastlogLayout = LastlogLayout {
+    record: 296,
+    wide: true,
+    terminal_at: 8,
+    host_at: 40,
+};
+
+/// 1990 and 2100 in seconds since 1970: no sign-in was recorded outside
+/// them.
+const SENSIBLE_SECONDS: std::ops::Range<i64> = 631_152_000..4_102_444_800;
 
 pub struct LoginRecords;
 
@@ -561,6 +621,108 @@ fn i32_at(bytes: &[u8], at: usize) -> i32 {
     i32::from_le_bytes(bytes[at..at + 4].try_into().unwrap_or_default())
 }
 
+fn i64_at(bytes: &[u8], at: usize) -> i64 {
+    i64::from_le_bytes(bytes[at..at + 8].try_into().unwrap_or_default())
+}
+
+/// A number that is 64-bit in the wide layouts and 32-bit in the narrow.
+fn number_at(bytes: &[u8], at: usize, wide: bool) -> i64 {
+    if wide {
+        i64_at(bytes, at)
+    } else {
+        i64::from(i32_at(bytes, at))
+    }
+}
+
+/// How many of a file's whole records make sense read one way, and how
+/// many there are. Read the wrong way the records do not start where
+/// they should, and a kind of record or a time that cannot be turns up
+/// within a few of them.
+fn utmp_fit(bytes: &[u8], layout: &UtmpLayout) -> (usize, usize) {
+    let mut sensible = 0;
+    let mut whole = 0;
+    for record in bytes.chunks_exact(layout.record) {
+        whole += 1;
+        let seconds = number_at(record, layout.seconds_at, layout.wide);
+        let micros = number_at(record, layout.micros_at, layout.wide);
+        if (0..=9).contains(&i16_at(record, 0))
+            && (seconds == 0 || SENSIBLE_SECONDS.contains(&seconds))
+            && (0..1_000_000).contains(&micros)
+        {
+            sensible += 1;
+        }
+    }
+    (sensible, whole)
+}
+
+/// Which of two ways of reading a file fits it better: the one that makes
+/// sense of the greater share of its records, then the one whose records
+/// fill the file exactly, then the first, which is x86_64's.
+fn better_fit(narrow: (usize, usize), wide: (usize, usize), length: usize, sizes: [usize; 2]) -> bool {
+    // Shares compared without dividing: a/b against c/d as a*d against c*b.
+    let share = |fit: (usize, usize)| (fit.0, fit.1.max(1));
+    let (n, w) = (share(narrow), share(wide));
+    match (w.0 * n.1).cmp(&(n.0 * w.1)) {
+        std::cmp::Ordering::Greater => true,
+        std::cmp::Ordering::Less => false,
+        std::cmp::Ordering::Equal => length % sizes[1] == 0 && length % sizes[0] != 0,
+    }
+}
+
+/// The layout a file of the `utmp` kind was written in.
+fn utmp_layout(bytes: &[u8]) -> &'static UtmpLayout {
+    let wide = better_fit(
+        utmp_fit(bytes, &UTMP_NARROW),
+        utmp_fit(bytes, &UTMP_WIDE),
+        bytes.len(),
+        [UTMP_NARROW.record, UTMP_WIDE.record],
+    );
+    if wide {
+        &UTMP_WIDE
+    } else {
+        &UTMP_NARROW
+    }
+}
+
+/// As `utmp_fit`, for `lastlog`: of the records that are not empty, how
+/// many have a time that can be and a terminal and host that are text.
+fn lastlog_fit(bytes: &[u8], layout: &LastlogLayout) -> (usize, usize) {
+    let text = |field: &[u8]| {
+        let end = field.iter().position(|&b| b == 0).unwrap_or(field.len());
+        field[..end].iter().all(|b| b.is_ascii_graphic() || *b == b' ')
+    };
+    let mut sensible = 0;
+    let mut used = 0;
+    for record in bytes.chunks_exact(layout.record) {
+        if record.iter().all(|&b| b == 0) {
+            continue;
+        }
+        used += 1;
+        if SENSIBLE_SECONDS.contains(&number_at(record, 0, layout.wide))
+            && text(&record[layout.terminal_at..layout.host_at])
+            && text(&record[layout.host_at..])
+        {
+            sensible += 1;
+        }
+    }
+    (sensible, used)
+}
+
+/// The layout a `lastlog` was written in.
+fn lastlog_layout(bytes: &[u8]) -> &'static LastlogLayout {
+    let wide = better_fit(
+        lastlog_fit(bytes, &LASTLOG_NARROW),
+        lastlog_fit(bytes, &LASTLOG_WIDE),
+        bytes.len(),
+        [LASTLOG_NARROW.record, LASTLOG_WIDE.record],
+    );
+    if wide {
+        &LASTLOG_WIDE
+    } else {
+        &LASTLOG_NARROW
+    }
+}
+
 fn utmp_type(kind: i16) -> String {
     match kind {
         0 => "empty".into(),
@@ -603,24 +765,26 @@ fn address(bytes: &[u8]) -> Option<String> {
 
 fn utmp(source: &SourceFile, kind: &str, entries: &mut Vec<Value>) -> Result<(), ParseError> {
     let bytes = bytes_of(source)?;
-    for (index, record) in bytes.chunks(UTMP_RECORD).enumerate() {
+    let layout = utmp_layout(&bytes);
+    for (index, record) in bytes.chunks(layout.record).enumerate() {
         let mut entry = begin(source, LOGIN_FIELDS);
         entry.insert("log".into(), json!(kind));
         entry.insert("index".into(), json!(index));
-        if record.len() < UTMP_RECORD {
+        if record.len() < layout.record {
             entry.insert(
                 "error".into(),
                 json!(format!(
-                    "the last {} bytes are not a whole record of {UTMP_RECORD}",
-                    record.len()
+                    "the last {} bytes are not a whole record of {}",
+                    record.len(),
+                    layout.record
                 )),
             );
             entries.push(Value::Object(entry));
             break;
         }
         let ut_type = i16_at(record, 0);
-        let seconds = i64::from(i32_at(record, 340));
-        let micros = i64::from(i32_at(record, 344));
+        let seconds = number_at(record, layout.seconds_at, layout.wide);
+        let micros = number_at(record, layout.micros_at, layout.wide);
         entry.insert("type".into(), json!(utmp_type(ut_type)));
         entry.insert("pid".into(), json!(i32_at(record, 4)));
         entry.insert("terminal".into(), json!(fixed(&record[8..40])));
@@ -631,16 +795,24 @@ fn utmp(source: &SourceFile, kind: &str, entries: &mut Vec<Value>) -> Result<(),
             entry.insert("termination".into(), json!(i16_at(record, 332)));
             entry.insert("exit_status".into(), json!(i16_at(record, 334)));
         }
-        entry.insert("session".into(), json!(i32_at(record, 336)));
+        entry.insert(
+            "session".into(),
+            json!(number_at(record, 336, layout.wide)),
+        );
         entry.insert(
             "time".into(),
-            json!((seconds != 0 || micros != 0).then_some(seconds * 1000 + micros / 1000)),
+            json!((seconds != 0 || micros != 0)
+                .then_some(seconds.saturating_mul(1000).saturating_add(micros / 1000))),
         );
         entry.insert(
             "time_usec".into(),
-            json!((seconds != 0 || micros != 0).then_some(seconds * 1_000_000 + micros)),
+            json!((seconds != 0 || micros != 0)
+                .then_some(seconds.saturating_mul(1_000_000).saturating_add(micros))),
         );
-        entry.insert("address".into(), json!(address(&record[348..364])));
+        entry.insert(
+            "address".into(),
+            json!(address(&record[layout.address_at..layout.address_at + 16])),
+        );
         entries.push(Value::Object(entry));
     }
     Ok(())
@@ -648,16 +820,18 @@ fn utmp(source: &SourceFile, kind: &str, entries: &mut Vec<Value>) -> Result<(),
 
 fn lastlog(source: &SourceFile, entries: &mut Vec<Value>) -> Result<(), ParseError> {
     let bytes = bytes_of(source)?;
-    for (uid, record) in bytes.chunks(LASTLOG_RECORD).enumerate() {
-        if record.len() < LASTLOG_RECORD {
+    let layout = lastlog_layout(&bytes);
+    for (uid, record) in bytes.chunks(layout.record).enumerate() {
+        if record.len() < layout.record {
             let mut entry = begin(source, LOGIN_FIELDS);
             entry.insert("log".into(), json!("lastlog"));
             entry.insert("index".into(), json!(uid));
             entry.insert(
                 "error".into(),
                 json!(format!(
-                    "the last {} bytes are not a whole record of {LASTLOG_RECORD}",
-                    record.len()
+                    "the last {} bytes are not a whole record of {}",
+                    record.len(),
+                    layout.record
                 )),
             );
             entries.push(Value::Object(entry));
@@ -665,7 +839,7 @@ fn lastlog(source: &SourceFile, entries: &mut Vec<Value>) -> Result<(), ParseErr
         }
         // The file has a place for every user number; one never used is
         // zeros.
-        let seconds = i32_at(record, 0);
+        let seconds = number_at(record, 0, layout.wide);
         if seconds == 0 && record.iter().all(|&b| b == 0) {
             continue;
         }
@@ -674,9 +848,12 @@ fn lastlog(source: &SourceFile, entries: &mut Vec<Value>) -> Result<(), ParseErr
         entry.insert("index".into(), json!(uid));
         entry.insert("uid".into(), json!(uid));
         entry.insert("type".into(), json!("user_process"));
-        entry.insert("time".into(), json!(i64::from(seconds) * 1000));
-        entry.insert("terminal".into(), json!(fixed(&record[4..36])));
-        entry.insert("host".into(), json!(fixed(&record[36..292])));
+        entry.insert("time".into(), json!(seconds.saturating_mul(1000)));
+        entry.insert(
+            "terminal".into(),
+            json!(fixed(&record[layout.terminal_at..layout.host_at])),
+        );
+        entry.insert("host".into(), json!(fixed(&record[layout.host_at..])));
         entries.push(Value::Object(entry));
     }
     Ok(())
@@ -903,7 +1080,7 @@ mod tests {
         host: &str,
         addr: [u8; 16],
     ) -> Vec<u8> {
-        let mut r = vec![0u8; UTMP_RECORD];
+        let mut r = vec![0u8; UTMP_NARROW.record];
         r[0..2].copy_from_slice(&kind.to_le_bytes());
         r[4..8].copy_from_slice(&pid.to_le_bytes());
         r[8..8 + line.len()].copy_from_slice(line.as_bytes());
@@ -975,15 +1152,125 @@ mod tests {
         assert!(entries[4]["error"].as_str().unwrap().contains("3 bytes"));
 
         let failed = LoginRecords
-            .parse(&[source("/var/log/btmp.1", &bytes[..UTMP_RECORD])])
+            .parse(&[source("/var/log/btmp.1", &bytes[..UTMP_NARROW.record])])
             .unwrap();
         assert_eq!(failed[0]["log"], "btmp");
     }
 
+    /// A record as ARM64's C library writes it: the session and the time
+    /// in 64-bit numbers, so everything after them is further on.
+    fn wide_utmp_record(kind: i16, pid: i32, line: &str, user: &str, host: &str, addr: [u8; 16]) -> Vec<u8> {
+        let mut r = vec![0u8; UTMP_WIDE.record];
+        r[0..2].copy_from_slice(&kind.to_le_bytes());
+        r[4..8].copy_from_slice(&pid.to_le_bytes());
+        r[8..8 + line.len()].copy_from_slice(line.as_bytes());
+        r[44..44 + user.len()].copy_from_slice(user.as_bytes());
+        r[76..76 + host.len()].copy_from_slice(host.as_bytes());
+        r[336..344].copy_from_slice(&7i64.to_le_bytes());
+        r[344..352].copy_from_slice(&i64::from(MARCH_S).to_le_bytes());
+        r[352..360].copy_from_slice(&250_999i64.to_le_bytes());
+        r[360..376].copy_from_slice(&addr);
+        r
+    }
+
+    #[test]
+    fn a_wtmp_written_on_arm64_is_read_in_its_own_layout() {
+        let mut v4 = [0u8; 16];
+        v4[..4].copy_from_slice(&[192, 0, 2, 10]);
+        let mut bytes = wide_utmp_record(2, 0, "~", "reboot", "6.12.0", [0; 16]);
+        bytes.extend(wide_utmp_record(7, 4242, "pts/0", "ada", "192.0.2.10", v4));
+        let mut dead = wide_utmp_record(8, 4242, "pts/0", "", "", [0; 16]);
+        dead[334..336].copy_from_slice(&1i16.to_le_bytes());
+        bytes.extend(dead);
+        assert_eq!(utmp_layout(&bytes), &UTMP_WIDE);
+        let entries = LoginRecords
+            .parse(&[source("/var/log/wtmp", &bytes)])
+            .unwrap();
+        crate::assert_declared_fields("login_records", LOGIN_FIELDS, &entries);
+        assert_eq!(entries.len(), 3);
+        assert_eq!(entries[0]["type"], "boot_time");
+        assert_eq!(entries[1]["type"], "user_process");
+        assert_eq!(entries[1]["user"], "ada");
+        assert_eq!(entries[1]["terminal"], "pts/0");
+        assert_eq!(entries[1]["host"], "192.0.2.10");
+        assert_eq!(entries[1]["address"], "192.0.2.10");
+        assert_eq!(entries[1]["session"], 7);
+        assert_eq!(entries[1]["time"], i64::from(MARCH_S) * 1000 + 250);
+        assert_eq!(
+            entries[1]["time_usec"],
+            i64::from(MARCH_S) * 1_000_000 + 250_999
+        );
+        assert_eq!(entries[2]["type"], "dead_process");
+        assert_eq!(entries[2]["exit_status"], 1);
+        assert_eq!(entries[2]["error"], Value::Null);
+
+        // What is left over is measured against the layout the file is in.
+        bytes.extend([1, 2, 3]);
+        let entries = LoginRecords
+            .parse(&[source("/var/log/wtmp", &bytes)])
+            .unwrap();
+        assert!(entries[3]["error"].as_str().unwrap().contains("of 400"));
+    }
+
+    #[test]
+    fn the_layout_is_told_from_what_the_records_hold() {
+        // x86_64's, in every size of file, is still read as x86_64's.
+        let narrow = utmp_record(7, 4242, "pts/0", "ts/0", "ada", "192.0.2.10", [0; 16]);
+        let wide = wide_utmp_record(7, 4242, "pts/0", "ada", "192.0.2.10", [0; 16]);
+        for count in [1, 2, 24, 25, 26, 50] {
+            assert_eq!(utmp_layout(&narrow.repeat(count)), &UTMP_NARROW, "{count} narrow");
+            assert_eq!(utmp_layout(&wide.repeat(count)), &UTMP_WIDE, "{count} wide");
+        }
+        // 25 of one are as long as 24 of the other: length does not say.
+        assert_eq!(narrow.repeat(25).len(), wide.repeat(24).len());
+        // A file with nothing in it, or nothing whole, is not an error.
+        assert_eq!(utmp_layout(&[]), &UTMP_NARROW);
+        assert_eq!(utmp_layout(&[0; 100]), &UTMP_NARROW);
+        // A file of zeros, as one is before anything is written to it,
+        // fits both: the size that fills it decides.
+        assert_eq!(utmp_layout(&[0; 400]), &UTMP_WIDE);
+        assert_eq!(utmp_layout(&[0; 384]), &UTMP_NARROW);
+    }
+
+    #[test]
+    fn a_lastlog_written_on_arm64_is_read_in_its_own_layout() {
+        let record = LASTLOG_WIDE.record;
+        let mut bytes = vec![0u8; record * 1001];
+        // The first user's record starts where it does in either layout.
+        bytes[0..8].copy_from_slice(&i64::from(MARCH_S - 60).to_le_bytes());
+        bytes[8..12].copy_from_slice(b"tty1");
+        let at = record * 1000;
+        bytes[at..at + 8].copy_from_slice(&i64::from(MARCH_S).to_le_bytes());
+        bytes[at + 8..at + 13].copy_from_slice(b"pts/0");
+        bytes[at + 40..at + 50].copy_from_slice(b"192.0.2.10");
+        let entries = LoginRecords
+            .parse(&[source("/var/log/lastlog", &bytes)])
+            .unwrap();
+        crate::assert_declared_fields("login_records", LOGIN_FIELDS, &entries);
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["uid"], 0);
+        assert_eq!(entries[0]["terminal"], "tty1");
+        assert_eq!(entries[1]["uid"], 1000);
+        assert_eq!(entries[1]["time"], i64::from(MARCH_S) * 1000);
+        assert_eq!(entries[1]["terminal"], "pts/0");
+        assert_eq!(entries[1]["host"], "192.0.2.10");
+        assert!(entries.iter().all(|e| e["error"].is_null()));
+
+        // Only the first user has signed in: the record reads the same
+        // both ways, and the file's length is what tells them apart.
+        let only_root = &bytes[..record];
+        let entries = LoginRecords
+            .parse(&[source("/var/log/lastlog", only_root)])
+            .unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["terminal"], "tty1");
+        assert_eq!(entries[0]["error"], Value::Null);
+    }
+
     #[test]
     fn lastlog_gives_only_the_users_who_have_signed_in_by_number() {
-        let mut bytes = vec![0u8; LASTLOG_RECORD * 1001];
-        let at = LASTLOG_RECORD * 1000;
+        let mut bytes = vec![0u8; LASTLOG_NARROW.record * 1001];
+        let at = LASTLOG_NARROW.record * 1000;
         bytes[at..at + 4].copy_from_slice(&MARCH_S.to_le_bytes());
         bytes[at + 4..at + 9].copy_from_slice(b"pts/0");
         bytes[at + 36..at + 46].copy_from_slice(b"192.0.2.10");
