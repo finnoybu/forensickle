@@ -51,7 +51,7 @@
       "example": "false"
     },
     "deleted": {
-      "description": "True where the message is marked as deleted. In Thunderbird that is a message removed from its folder, by deleting it or by moving it to another folder, whose text is still in the folder's file because the folder has not been compacted since. A message moved to Trash is there twice: removed in the folder it left, and present in Trash.",
+      "description": "True where the message is marked as deleted. In Thunderbird that is a message removed from its folder, by deleting it or by moving it to another folder, whose text is still in the folder's file because the folder has not been compacted since. A message moved to Trash is there twice: removed in the folder it left, and present in Trash. In a folder kept as a file to a message, Thunderbird usually removes a message's file when the message leaves the folder; one still there with no place in the folder's index is given as deleted.",
       "example": "false"
     },
     "replied": {
@@ -75,7 +75,7 @@
       "example": "18233"
     },
     "offset": {
-      "description": "Thunderbird only: where in the folder's file the message begins, in bytes, for finding the message itself in a kept copy of the file.",
+      "description": "Thunderbird only: where in the folder's file the message begins, in bytes, for finding the message itself in a kept copy of the file. Empty for a folder kept as a file to a message, where the message is a file of its own.",
       "example": "48213"
     }
   }

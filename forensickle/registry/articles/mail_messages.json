@@ -14,7 +14,7 @@
     "The whole text of a message and the attachments themselves are not in the table. A kept copy of Thunderbird's folder file holds them, and `offset` says where each message begins in it.",
     "Only mail handled by Thunderbird, and on a Mac by Apple's Mail, is covered. Email read in a web browser is not; what a webmail site keeps in the browser may be in the browser's IndexedDB. Nor is mail kept by Outlook, whose data files are listed in a table of their own.",
     "For a Thunderbird account whose mail stays on a server, only the messages Thunderbird has fetched to keep are here, which by default is all of them.",
-    "Thunderbird can be set to keep each message as a file of its own in place of one file a folder. Folders kept that way are not read.",
+    "Thunderbird can be set to keep each message as a file of its own in place of one file a folder. Those folders are read too: the messages are the files in the folder's `cur` folder, and the folder's index gives each its flags by the file's name. Thunderbird may give such a folder's name on the disk a number (`INBOX-1`), which `mailbox` shows as it is.",
     "Read on Thunderbird 154 on Ubuntu 26.04, as its snap installs it, with a mailbox on a mail server run on the same machine for the purpose. Thunderbird keeps its folders the same way on Windows and on a Mac, and the same reader reads them there; what it gives on those two has not yet been compared with what Thunderbird itself shows.",
     "On a Mac with both programs, the rows of both are in the one table. The columns marked Thunderbird only are empty in a row from Apple's Mail."
   ]

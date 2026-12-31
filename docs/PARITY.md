@@ -2388,6 +2388,27 @@ On the same Debian 13 machine, from one collection:
   profile, and nothing has been compared with what Thunderbird shows.
   A mailbox's name is written with `/` on every system, so that a folder
   has one name wherever it was collected.
+- Thunderbird's mail on real files on Windows (2026-12-31):
+  Thunderbird 162 on Windows 11 Pro, with an IMAP account, a POP
+  account, an IMAP account whose folders keep one file a message, and
+  Local Folders, all on a mail server in the lab. Each account was sent
+  the same messages, and in each one a message was read, answered,
+  starred, moved to a folder and deleted. Collected once with
+  Thunderbird open and once after it was closed: 33 and 35 messages.
+  The read, answered, starred and deleted flags agree with what the
+  server holds, message for message, in all three accounts.
+  - Folders kept as one file a message were not read before this
+    round, only their indexes were collected. They are read now: each
+    file under the folder's `cur` is one message, and its flags come
+    from the folder's index by the file's name. Thunderbird named that
+    account's inbox `INBOX-1` on disk, and the mailbox is shown so.
+  - A file the index no longer lists is shown as deleted. After the
+    restart Thunderbird fetched a folder again and left the file it had
+    fetched before beside the two new ones, so that folder gave three
+    rows, one of them deleted.
+  - The POP account's inbox still held the moved and the deleted
+    message, marked deleted, because the file had not been compacted.
+    Both are shown, marked deleted.
 - Snap and Flatpak (2026-12-26): `snap_packages`, `snap_changes` and
   `flatpak_packages`, all new. Read on Ubuntu 26.04 with snapd 2.78 and
   Flatpak 1.16, none unread. `snap_packages` gave 24 rows, the same 24

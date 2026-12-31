@@ -389,8 +389,20 @@ fn body_of(headers: &[(String, String)], body: &[u8], depth: u8) -> (Option<Stri
 }
 
 /// What a folder's index says of the messages the folder holds now:
-/// for each, by where in the file it begins, its flags and its labels.
-type Index = HashMap<u64, (u32, Option<String>)>;
+/// for each, by where it is kept, its flags and its labels. Where it is
+/// kept is where in the folder's file it begins, in decimal, or for a
+/// folder kept a file to a message the name of its file.
+type Index = HashMap<String, (u32, Option<String>)>;
+
+/// The folder a file of one message is in, where the folder is kept a
+/// file to a message (Thunderbird's "file per message"): each message
+/// is a file in the folder's `cur`, and the folder's index is beside the
+/// folder, as it is beside a folder's file. `None` for any other file.
+fn one_message_folder(path: &str) -> Option<&str> {
+    let (folder_and_cur, name) = path.rsplit_once(['/', '\\'])?;
+    let (folder, cur) = folder_and_cur.rsplit_once(['/', '\\'])?;
+    (cur == "cur" && !name.is_empty() && mailbox_of(folder).is_some()).then_some(folder)
+}
 
 /// The scope of the rows that are messages, and the kind of the table
 /// that lists the messages a folder holds.
@@ -692,13 +704,19 @@ fn index_of(text: &[u8]) -> Option<Index> {
         if scope != MESSAGES || !mork.listed.contains(id) {
             continue;
         }
-        // Where the message begins: in decimal, or in the older column
-        // in hexadecimal.
-        let offset = cells
+        // Where the message is kept: where it begins in the folder's
+        // file, in decimal, or the name of its own file; or in the older
+        // column where it begins, in hexadecimal.
+        let kept = cells
             .get("storeToken")
-            .and_then(|token| token.parse().ok())
-            .or_else(|| u64::from_str_radix(cells.get("msgOffset")?, 16).ok());
-        let Some(offset) = offset else { continue };
+            .filter(|token| !token.is_empty())
+            .cloned()
+            .or_else(|| {
+                u64::from_str_radix(cells.get("msgOffset")?, 16)
+                    .ok()
+                    .map(|offset| offset.to_string())
+            });
+        let Some(kept) = kept else { continue };
         let flags = cells
             .get("flags")
             .and_then(|flags| u32::from_str_radix(flags, 16).ok())
@@ -707,7 +725,7 @@ fn index_of(text: &[u8]) -> Option<Index> {
             .get("keywords")
             .filter(|tags| !tags.is_empty())
             .cloned();
-        index.insert(offset, (flags, tags));
+        index.insert(kept, (flags, tags));
     }
     Some(index)
 }
@@ -716,6 +734,9 @@ fn index_of(text: &[u8]) -> Option<Index> {
 #[derive(Default)]
 struct Message {
     offset: u64,
+    /// For a message that is a file of its own, the file's name: what
+    /// the index knows it by. It has no place in a file to give.
+    file: Option<String>,
     size: u64,
     head: Vec<u8>,
     body: Vec<u8>,
@@ -732,7 +753,9 @@ fn entry_of(
     let headers = headers_of(&String::from_utf8_lossy(&message.head));
     let said = |name: &str| header(&headers, name).map(decoded);
     entry.insert("mailbox".into(), json!(mailbox));
-    entry.insert("offset".into(), json!(message.offset));
+    if message.file.is_none() {
+        entry.insert("offset".into(), json!(message.offset));
+    }
     entry.insert("size".into(), json!(message.size));
     entry.insert(
         "message_id".into(),
@@ -773,7 +796,13 @@ fn entry_of(
     let written =
         header(&headers, "x-mozilla-status").and_then(|flags| u32::from_str_radix(flags, 16).ok());
     let (flags, tags) = match index {
-        Some(index) => match index.get(&message.offset) {
+        Some(index) => match index.get(
+            message
+                .file
+                .clone()
+                .unwrap_or_else(|| message.offset.to_string())
+                .as_str(),
+        ) {
             Some((flags, tags)) => (Some(*flags), tags.clone()),
             None => (Some(written.unwrap_or(0) | 0x8), None),
         },
@@ -843,6 +872,16 @@ impl Parser for ThunderbirdMail {
         sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
     ) -> Result<Value, ParseError> {
         let (mut folders, mut messages, mut removed) = (0u64, 0u64, 0u64);
+        // The index of each folder kept a file to a message, read once.
+        let mut indexes: HashMap<String, Option<Index>> = HashMap::new();
+        let index_beside = |folder: &str| {
+            let beside = format!("{folder}.msf");
+            sources
+                .iter()
+                .find(|other| other.original_path == beside)
+                .and_then(|other| other.whole().ok())
+                .and_then(|text| index_of(&text))
+        };
         for source in sources {
             if beside(&source.original_path) {
                 continue;
@@ -851,6 +890,45 @@ impl Parser for ThunderbirdMail {
                 path: source.original_path.clone(),
                 source: error,
             };
+            if let Some(folder) = one_message_folder(&source.original_path) {
+                if !indexes.contains_key(folder) {
+                    folders += 1;
+                    indexes.insert(folder.to_string(), index_beside(folder));
+                }
+                let mut message = Message {
+                    file: Some(file_name(&source.original_path).to_string()),
+                    ..Message::default()
+                };
+                let mut reader = BufReader::new(source.open().map_err(io)?);
+                let mut line = Vec::new();
+                loop {
+                    line.clear();
+                    let read = reader.read_until(b'\n', &mut line).map_err(io)?;
+                    if read == 0 {
+                        break;
+                    }
+                    message.size += read as u64;
+                    if message.in_body {
+                        if message.body.len() < BODY_MOST {
+                            message.body.extend(&line);
+                        }
+                    } else if line == b"\n" || line == b"\r\n" {
+                        message.in_body = true;
+                    } else if message.head.len() < HEADERS_MOST {
+                        message.head.extend(&line);
+                    }
+                }
+                let entry = entry_of(
+                    source,
+                    &mailbox_of(folder),
+                    indexes[folder].as_ref(),
+                    &message,
+                );
+                messages += 1;
+                removed += u64::from(entry["deleted"] == true);
+                sink(entry)?;
+                continue;
+            }
             let mut reader = BufReader::new(source.open().map_err(io)?);
             let mailbox = mailbox_of(&source.original_path);
             let beside = format!("{}.msf", source.original_path);
@@ -1197,6 +1275,84 @@ Are you free at noon?\n";
             Some(FIELDS.len())
         );
         assert!(crate::lookup("mail_messages", Platform::Windows).is_some());
+    }
+
+    #[test]
+    fn a_folder_kept_a_file_to_a_message() {
+        let profile = r"C:\Users\ada\AppData\Roaming\Thunderbird\Profiles\x1y2.default";
+        let folder = format!(r"{profile}\ImapMail\mail.example\INBOX");
+        let (kept, gone) = ("1772615400.M1P2Q1.host.eml", "1772615460.M2P2Q2.host.eml");
+        let moved = format!(
+            r"{profile}\ImapMail\mail.example\INBOX.sbd\Projects\cur\1772615520.M3P2Q3.host.eml"
+        );
+        // Thunderbird writes its flags into the file as well; the index
+        // has the file that is current as answered and labelled, and no
+        // row for the other.
+        let message = |subject: &str| {
+            format!(
+                "X-Mozilla-Status: 0001\r\nX-Mozilla-Status2: 00000000\r\n\
+From: Sam <sam@mail.example>\r\nTo: ada@mail.example\r\n\
+Subject: {subject}\r\nDate: Wed, 04 Mar 2026 09:10:00 +0000\r\n\r\nHello there.\r\n"
+            )
+        };
+        let index = format!(
+            "// <!-- <mdb:mork:z v=\"1.4\"/> -->\n\
+< <(a=c)> // (f=iso-8859-1)\n\
+  (80=ns:msg:db:row:scope:msgs:all)(88=flags)(96=ns:msg:db:table:kind:msgs)\n\
+  (BF=keywords)(C4=storeToken)>\n\
+<(91={kept})>\n\
+{{1:^80 {{(k^96:c)(s=9)}} \n\
+  [1(^88=3)(^C4^91)(^BF=work)]}}\n"
+        );
+        let entries = ThunderbirdMail
+            .parse(&[
+                SourceFile::from_bytes(
+                    format!(r"{folder}\cur\{kept}"),
+                    message("kept").into_bytes(),
+                ),
+                SourceFile::from_bytes(
+                    format!(r"{folder}\cur\{gone}"),
+                    message("gone").into_bytes(),
+                ),
+                SourceFile::from_bytes(format!("{folder}.msf"), index.into_bytes()),
+                SourceFile::from_bytes(moved.clone(), message("moved").into_bytes()),
+            ])
+            .unwrap();
+        let told: Vec<_> = entries
+            .iter()
+            .map(|e| {
+                (
+                    e["mailbox"].as_str().unwrap(),
+                    e["subject"].as_str().unwrap(),
+                    e["read"].as_bool().unwrap(),
+                    e["replied"].as_bool().unwrap(),
+                    e["deleted"].as_bool().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            told,
+            [
+                ("ImapMail/mail.example/INBOX", "kept", true, true, false),
+                ("ImapMail/mail.example/INBOX", "gone", true, false, true),
+                // No index beside it: the flags in the file are taken.
+                (
+                    "ImapMail/mail.example/INBOX/Projects",
+                    "moved",
+                    true,
+                    false,
+                    false
+                ),
+            ]
+        );
+        assert_eq!(entries[0]["tags"], json!(["work"]));
+        assert_eq!(entries[0]["offset"], Value::Null);
+        assert_eq!(entries[0]["summary"], "Hello there.");
+        assert_eq!(entries[0]["size"], message("kept").len());
+        assert_eq!(entries[2]["source"], json!(moved));
+        // A file of the folder's own is not taken for one that is in it.
+        assert!(one_message_folder(&format!(r"{folder}\tmp\{kept}")).is_none());
+        assert!(one_message_folder(&format!(r"{profile}\prefs.js")).is_none());
     }
 
     #[test]
